@@ -266,7 +266,7 @@ Claude Code plugin adapter:
   $ kubectl logs -n {{ .Release.Namespace }} -l app=plugin-adapter -c plugin-adapter -f
 
 Claude Code plugin MCP endpoint:
-  Add the claude.ai Connector named exactly FortiAIGate AgentGuard, URL {{ if .Values.ingress.host }}https://{{ .Values.ingress.host }}/api/v1/plugins/claude-code/mcp{{ else }}https://<this host>/api/v1/plugins/claude-code/mcp{{ end }}.
+  Add the claude.ai Connector named exactly FortiAIGateAgentGuard, URL {{ if .Values.ingress.host }}https://{{ .Values.ingress.host }}/api/v1/plugins/claude-code/mcp{{ else }}https://<this host>/api/v1/plugins/claude-code/mcp{{ end }}.
 {{- if eq (toString (.Values.pluginAdapter).legacyDevAuth) "true" }}
   It authenticates nobody: the caller's virtual key goes to the development-mode adapter.
 {{- else }}

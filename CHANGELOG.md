@@ -22,6 +22,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- Default to FortiAIGate 8.0.3 build 6228 and add its verified image inventory and [ECR staging instructions](docs/images-build6228.md). Port the gateway UTF-8 and RBAC Batch settings, the CPU-only metering flag, and the API's bundled vLLM status flag.
+
 - Port FortiAIGate 8.0.3 build 6220 with unified Auth routing, managed-device support, and the new model image. Public and internal ALBs require ACM HTTPS and a TLS 1.3 listener policy. The port retains the existing EFS claim, EKS GPU placement, and Terraform-managed TLS Secrets.
 
 - Port the FortiAIGate 8.0.3 build 6207 chart on `v803`, including Auth, new application workloads, and database preflight. Keep the existing EFS claim, EKS GPU placement, Terraform-managed TLS Secrets, and ALB, and use the `fortiaigate-v803` ECR prefix in deployment examples.

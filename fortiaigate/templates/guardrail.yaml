@@ -35,7 +35,7 @@ CLOSED (gateway 503) rather than silently passing.
   (dict "name" "guardrail"    "img" "guardrail"         "cmd" "/app/guardrail"    "key" "guardrail"   "cfg" ($g.guardrail  | default dict)
         "owned" (concat $owned (list "GUARDRAIL_DLP_ADDR" "GUARDRAIL_POLICY_ADDR" "GUARDRAIL_POOL_VERSION"
           "FAIG_MASTER_KEY" "GUARDRAIL_SHORT_CIRCUIT_DEFAULT" "GUARDRAIL_METERING_METRICS_ENDPOINTS"
-          "GUARDRAIL_METERING_ENDPOINTS" "GUARDRAIL_METERING_SERVICE_PAIRS"))
+          "GUARDRAIL_METERING_ENDPOINTS" "GUARDRAIL_METERING_SERVICE_PAIRS" "GUARDRAIL_NO_GPU"))
         "skip" (list "GUARDRAIL_DLP_QUEUE_CHARS" "GUARDRAIL_POLICY_QUEUE_CHARS" "GUARDRAIL_SCAN_BUDGET_SECONDS"))
   (dict "name" "dlp-scanner"  "img" "guardrail-scanner" "cmd" "/app/dlp-scanner"  "key" "dlpScanner"  "cfg" ($g.dlpScanner | default dict)
         "owned" (concat $owned (list "TRITON_TLS"))
@@ -215,6 +215,9 @@ spec:
         # reporter on 9109, and the names below are headless, so the port is
         # the pod's. Two reporters then name the same card; the scraper dedups
         # by uuid and counts one.
+        # A CPU-only release with no external engines has an empty inventory.
+        - name: GUARDRAIL_NO_GPU
+          value: {{ and (not $.Values.fortiaigate.gpu.enabled) (not (get $externalMetering "reporterEndpoints")) (not (get $externalMetering "metricsEndpoints")) (not (get $externalMetering "servicePairs")) | quote }}
         - name: GUARDRAIL_METERING_METRICS_ENDPOINTS
           value: "{{ $eps := list }}{{ if and (($.Values.fortiaigate.gpu).enabled) (gt (int (($.Values.triton).replicas)) 0) }}{{ $eps = append $eps "triton-server-metering:8002" }}{{ end }}{{ $eps = concat $eps (get $externalMetering "metricsEndpoints" | default list) }}{{ join "," $eps }}"
         - name: GUARDRAIL_METERING_ENDPOINTS

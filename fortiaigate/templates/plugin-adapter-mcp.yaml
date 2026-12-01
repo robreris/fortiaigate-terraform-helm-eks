@@ -1,7 +1,7 @@
 {{- /*
 The plugin adapter's MCP endpoint: the endpoint the Claude Code plugin
 (AgentGuard) reaches FortiAIGate through, as the claude.ai Connector
-FortiAIGate AgentGuard at https://<host>/api/v1/plugins/claude-code/mcp, and forwards
+FortiAIGateAgentGuard at https://<host>/api/v1/plugins/claude-code/mcp, and forwards
 each scan to plugin-adapter. With a managed adapter it
 has plugin-adapter check each request and forwards the caller's credential as
 it came: the adapter authenticates the employee (OAuth through Auth, or their

@@ -39,7 +39,8 @@ with tempfile.TemporaryDirectory(prefix="fortiaigate-gpu-render-") as directory:
                 "--set", "fortiaigate.image.repository=example.com/fortiaigate",
                 "--set", "fortiaigate.gpu.enabled=" + str(variables["gpu_enabled"]).lower(),
                 "--set", "fortiaigate.updateStrategy=Recreate",
-                "--set", "vllm.gpuAttach=shared"]
+                "--set", "vllm.gpuAttach=shared",
+                "--set", "tls.existingSecret=render-only-web-tls"]
         for index, value in enumerate(values):
             path = target / f"values-{index}.yaml"
             path.write_text(value)

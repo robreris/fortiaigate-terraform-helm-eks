@@ -92,9 +92,12 @@ for annotation, value, expected_error in (
     ("listen-ports", '[{"HTTP":80}]', "requires an ALB HTTPS listener"),
     ("ssl-policy", "ELBSecurityPolicy-2016-08", "requires an ALB TLS 1.3 security policy"),
 ):
-    override = {"ingress": {"className": "alb", "annotations": {
-        f"alb.ingress.kubernetes.io/{annotation}": value,
-    }}}
+    override = {
+        "tls": {"existingSecret": "web-tls"},
+        "ingress": {"className": "alb", "annotations": {
+            f"alb.ingress.kubernetes.io/{annotation}": value,
+        }},
+    }
     result = subprocess.run(["helm", "template", "fortiaigate", str(CHART), "-f", "-"],
                             input=yaml.safe_dump(override), text=True, capture_output=True)
     assert result.returncode and expected_error in result.stderr, result.stderr

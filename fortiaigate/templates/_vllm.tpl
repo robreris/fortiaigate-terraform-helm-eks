@@ -73,7 +73,8 @@ The image's loader finds --ssl-certfile and polls /health over https,
 accepting exactly that certificate; a loader that predates this polls http,
 never gets its 200 and never releases the decrypted model from memory, so
 this needs vllm-server 0.28.0-1-rpt-s1 or later (fortiaigate.vllmImage), never
-0.28.0-rpt-s1. The build 6207 image supports mutual TLS: vLLM then requires the client's certificate, and
+0.28.0-rpt-s1. Mutual TLS (fortiaigate.internalMtls) needs the 0.28.0-1-rpt-s1
+build of 2026-10-30 or later: vLLM then requires the client's certificate, and
 only that loader, reporter and probe (fortiaigate.vllmProbeHandler) present
 one. The tag was kept for this development build, so a node that holds the
 earlier build must pull it again (fortiaigate.image.pullPolicy Always).

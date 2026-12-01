@@ -125,7 +125,27 @@ spec:
         # Rendered only when set ("false" and "0" are set), so the binary's
         # defaults stay the single source of truth.
         {{- $batch := ((.Values.llmGateway.env).batch) | default dict }}
-        {{- range $key, $name := dict "workerEnabled" "FAIG_BATCH_WORKER_ENABLED" "workerJobs" "FAIG_BATCH_WORKER_JOBS" "scanConcurrency" "FAIG_BATCH_SCAN_CONCURRENCY" "pollInterval" "FAIG_BATCH_POLL_INTERVAL" "scanMaxWait" "FAIG_BATCH_SCAN_MAX_WAIT" "scanCallTimeout" "FAIG_BATCH_SCAN_CALL_TIMEOUT" "maxFileBytes" "FAIG_BATCH_MAX_FILE_BYTES" "maxRequests" "FAIG_BATCH_MAX_REQUESTS" "maxLineBytes" "FAIG_BATCH_MAX_LINE_BYTES" "storageMaxBytes" "FAIG_BATCH_STORAGE_MAX_BYTES" "unusedFileTtl" "FAIG_BATCH_UNUSED_FILE_TTL" "retention" "FAIG_BATCH_RETENTION" "maxFindingRows" "FAIG_BATCH_MAX_FINDING_ROWS" }}
+        {{- range $key, $name := dict
+          "workerEnabled" "FAIG_BATCH_WORKER_ENABLED"
+          "workerJobs" "FAIG_BATCH_WORKER_JOBS"
+          "scanConcurrency" "FAIG_BATCH_SCAN_CONCURRENCY"
+          "pollInterval" "FAIG_BATCH_POLL_INTERVAL"
+          "scanMaxWait" "FAIG_BATCH_SCAN_MAX_WAIT"
+          "scanCallTimeout" "FAIG_BATCH_SCAN_CALL_TIMEOUT"
+          "maxFileBytes" "FAIG_BATCH_MAX_FILE_BYTES"
+          "maxRequests" "FAIG_BATCH_MAX_REQUESTS"
+          "maxLineBytes" "FAIG_BATCH_MAX_LINE_BYTES"
+          "storageMaxBytes" "FAIG_BATCH_STORAGE_MAX_BYTES"
+          "unusedFileTtl" "FAIG_BATCH_UNUSED_FILE_TTL"
+          "retention" "FAIG_BATCH_RETENTION"
+          "maxFindingRows" "FAIG_BATCH_MAX_FINDING_ROWS"
+          "maxModels" "FAIG_BATCH_MAX_MODELS"
+          "maxOpenPerKey" "FAIG_BATCH_MAX_OPEN_PER_KEY"
+          "maxOpenPerUser" "FAIG_BATCH_MAX_OPEN_PER_USER"
+          "keyUnusedFiles" "FAIG_BATCH_KEY_UNUSED_FILES"
+          "keyUnusedBytes" "FAIG_BATCH_KEY_UNUSED_BYTES"
+          "chargeRefusalLimit" "FAIG_BATCH_CHARGE_REFUSAL_LIMIT"
+        }}
         {{- $v := index $batch $key }}
         {{- if kindIs "float64" $v }}
         {{- /* a YAML number is a float64 to helm: 62914560 would print 6.291456e+07 */}}
@@ -150,6 +170,15 @@ spec:
         # default is true = dial what the operator typed, as 8.0.1 did.
         - name: UPSTREAM_ALLOW_PRIVATE_NETWORK
           value: {{ .Values.llmGateway.env.upstreamAllowPrivateNetwork | quote }}
+        {{- $refuseUtf8 := (.Values.llmGateway.env).refuseInvalidUtf8 }}
+        {{- if and (not (kindIs "invalid" $refuseUtf8)) (ne (toString $refuseUtf8) "") }}
+        # A JSON body that is not UTF-8 text: refused (400 invalid_utf8) or
+        # accepted with U+FFFD in place of the bad text (Mantis 1347376).
+        # Rendered only when set, "false" included, so a values file from
+        # before the key keeps the gateway's default (refuse).
+        - name: FAIG_REFUSE_INVALID_UTF8
+          value: {{ $refuseUtf8 | toString | quote }}
+        {{- end }}
         # Master key decrypting provider credentials at the egress point
         # (go-common/secret). Same resolution as api/guardrail — see
         # fortiaigate.masterKeySecretName in _helpers.tpl. Without this, any

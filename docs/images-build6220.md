@@ -1,6 +1,6 @@
 # Stage FortiAIGate 8.0.3 build 6220 images in ECR
 
-Mirror the vendor Docker archives to ECR before deploying the chart on `v803`. The [image inventory](build6220-images.json) records the chart archive SHA-256, exact image tags, and the config digests verified from the supplied archives.
+Mirror the vendor Docker archives to ECR before deploying build 6220. The current `v803` chart uses [build 6228 images](images-build6228.md). The [image inventory](build6220-images.json) records the chart archive SHA-256, exact image tags, and the config digests verified from the supplied archives.
 
 | Images | Tag |
 |--------|-----|
@@ -16,7 +16,7 @@ The supplied build directory is missing the WebUI archive, and the vLLM archive 
 Run from the repository root with Bash, Docker, GNU tar, jq, and AWS CLI credentials with private ECR push and repository creation permissions. Allow disk space for the loaded images. Set `AWS_PROFILE` if you use a named AWS profile. [AWS ECR push permissions](https://docs.aws.amazon.com/AmazonECR/latest/userguide/docker-push-ecr-image.html)
 
 ```bash
-BUILD_DIR="/path/to/v803-builds/build6220" AWS_REGION="us-west-2" bash scripts/push-images-to-ecr.sh
+BUILD_DIR="/path/to/v803-builds/build6220" AWS_REGION="us-west-2" bash scripts/push-images-to-ecr.sh 6220
 ```
 
 For a CPU-only deployment, prefix the command with `CPU_ONLY=1` to omit the three inference images. The WebUI archive is required in both modes.

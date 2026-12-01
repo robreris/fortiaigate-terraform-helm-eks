@@ -6,7 +6,7 @@ import yaml
 
 CHART = Path(__file__).resolve().parents[1] / "fortiaigate"
 REPO = "example.com/fortiaigate-v803"
-INVENTORY = json.loads((CHART.parent / "docs/build6220-images.json").read_text())
+INVENTORY = json.loads((CHART.parent / "docs/build6228-images.json").read_text())
 TAGS = {image["image"]: image["tag"] for image in INVENTORY["images"]}
 
 for mode in ("cpu", "shared", "dedicated", "device-disabled"):
@@ -32,6 +32,9 @@ for mode in ("cpu", "shared", "dedicated", "device-disabled"):
     if mode == "shared":
         settings["fabric.enabled"] = "true"
     if mode == "device-disabled":
+        settings["llmGateway.env.refuseInvalidUtf8"] = "false"
+        settings["llmGateway.env.batch.maxModels"] = "12"
+        settings["guardrail.externalMetering.reporterEndpoints[0]"] = "external-engine:9109"
         settings["deviceAdapter.enabled"] = "false"
     for key, value in settings.items():
         args += ["--set", f"{key}={value}"]
@@ -41,6 +44,19 @@ for mode in ("cpu", "shared", "dedicated", "device-disabled"):
     workloads = {d["metadata"]["name"]: d for d in docs if d["kind"] in ("Deployment", "StatefulSet", "DaemonSet")}
     assert not {"core", "language-scanner", "code-scanner", "inference-hooks"} & workloads.keys()
     assert workloads["license-manager"]["kind"] == "Deployment"
+    for name, expected_env in {
+        "api": {"FAIG_VLLM_DISABLED": "true" if mode in {"cpu", "device-disabled"} else None},
+        "guardrail": {"GUARDRAIL_NO_GPU": "true" if mode == "cpu" else "false"},
+        "llm-gateway": {
+            "FAIG_REFUSE_INVALID_UTF8": "false" if mode == "device-disabled" else "true",
+            "FAIG_BATCH_MAX_MODELS": "12" if mode == "device-disabled" else None,
+        },
+    }.items():
+        pod = workloads[name]["spec"]["template"]["spec"]
+        container = next(c for c in pod["containers"] if c["name"] == name)
+        env = {item["name"]: item.get("value") for item in container["env"]}
+        for key, expected in expected_env.items():
+            assert env.get(key) == expected, (mode, name, key, env.get(key))
     images = set()
     for name, workload in workloads.items():
         pod = workload["spec"]["template"]["spec"]

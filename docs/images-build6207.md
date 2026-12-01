@@ -2,7 +2,7 @@
 
 Fortinet supplies 18 prebuilt Docker image archives for this release. Load them into Docker, then mirror them to a private ECR registry. The Helm and Docker Compose archives are separate release artifacts.
 
-Use these images with the build 6207 chart. The current `v803` chart uses [build 6220 images](images-build6220.md). For 8.0.2 deployments on `main`, use the [build 0055 image instructions](images.md).
+Use these images with the build 6207 chart. The current `v803` chart uses [build 6228 images](images-build6228.md). For 8.0.2 deployments on `main`, use the [build 0055 image instructions](images.md).
 
 ## Image inventory
 

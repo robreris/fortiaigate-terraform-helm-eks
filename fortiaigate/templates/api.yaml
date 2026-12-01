@@ -102,6 +102,11 @@ spec:
         # "off" disables the Playground's server run (the endpoint answers 503).
         - name: FAIG_GUARDRAIL_ADDR
           value: {{ (.Values.api.env).guardrailAddr | default (.Values.llmGateway.env).guardrailAddr | default "guardrail:50051" | quote }}
+        {{- if not (include "fortiaigate.vllmEnabled" .) }}
+        # The License page can identify a deployment with the bundled vLLM disabled.
+        - name: FAIG_VLLM_DISABLED
+          value: "true"
+        {{- end }}
         # SSO (SAML 2.0): tier 1 of the external-URL prefill — sso.externalUrl,
         # falling back to https://<ingress.host>. Only a PREFILL: the admin
         # confirms the value on the Authentication page and the confirmed copy

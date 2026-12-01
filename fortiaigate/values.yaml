@@ -28,9 +28,9 @@ fortiaigate:
     # Specify your container registry address and image tag.
     # Example:
     # repository: 192.168.0.1:5000
-    # tag: V8.0.3-build6220
+    # tag: V8.0.3-build6228
     repository: ""
-    tag: "V8.0.3-build6220"
+    tag: "V8.0.3-build6228"
     pullPolicy: IfNotPresent
     pullSecrets: []
 
@@ -205,6 +205,20 @@ llmGateway:
     # Set true to filter RFC1918/loopback targets for LLM passthrough relays.
     # Also set upstreamAllowPrivateNetwork: false for normal LLM traffic.
     passthroughRefusePrivateTargets: false
+    # A JSON request body that is not valid UTF-8 text: bytes that are not
+    # UTF-8 (an overlong 0xC0 0xAF, a cut-off sequence), or an escaped
+    # surrogate with no partner (\ud800). true refuses the request with
+    # HTTP 400, error code invalid_utf8, and a message naming what was found
+    # and where; the gateway log and the traffic log record the refusal.
+    # The Batch API follows the same switch: a line of an OpenAI batch input
+    # file is refused at its upload, a request of an Anthropic batch at its
+    # create, naming the line or the request.
+    # false accepts the body as earlier builds did: each bad byte or escape
+    # becomes U+FFFD, and the guardrails, the provider and the traffic log
+    # all see the replaced text (Mantis 1347376). Removed or empty = the
+    # gateway's default, true. Docker Compose: FAIG_REFUSE_INVALID_UTF8 in
+    # the deployment's .env.
+    refuseInvalidUtf8: true
     # The in_stream response scan's window, in CHARACTERS
     # (docs/workflows/in-stream-scan.md). Every scan judges all the answer so
     # far; the pair only paces the scans: one fires once the window — the
@@ -257,6 +271,18 @@ llmGateway:
       # Requests in a batch, "N" (OpenAI) or "N/M" (OpenAI/Anthropic)
       # [50000/100000].
       maxRequests: ""
+      # Distinct direct and group allocations per Batch under RBAC [16].
+      maxModels: ""
+      # Open RBAC Batches for one virtual key [2].
+      maxOpenPerKey: ""
+      # Open RBAC Batches for one user across all keys [4].
+      maxOpenPerUser: ""
+      # Unused OpenAI input files for one virtual key under RBAC [10].
+      keyUnusedFiles: ""
+      # Total bytes of those unused input files [240MiB].
+      keyUnusedBytes: ""
+      # Retry window for a typed charge refusal [24h].
+      chargeRefusalLimit: ""
       # One line [10MiB]; not more than the guardrail's maximum request size.
       maxLineBytes: ""
       # All the temporary batch data of the deployment, on the database
@@ -348,7 +374,7 @@ pluginAdapter:
       memory: 512Mi
 
 # plugin-adapter-mcp — the Claude Code plugin's MCP endpoint (the Connector
-# FortiAIGate AgentGuard, /api/v1/plugins/claude-code/mcp). It forwards each
+# FortiAIGateAgentGuard, /api/v1/plugins/claude-code/mcp). It forwards each
 # scan, with the caller's credential, to plugin-adapter. Always deployed as a
 # second container in plugin-adapter's pod: pluginAdapter.replicas applies.
 pluginAdapterMcp:
