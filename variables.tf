@@ -128,7 +128,7 @@ variable "image_repository" {
 variable "image_tag" {
   description = "Image tag for all FortiAIGate service images"
   type        = string
-  default     = "V8.0.3-build6228"
+  default     = "V8.0.3-build0069"
 }
 
 variable "namespace" {

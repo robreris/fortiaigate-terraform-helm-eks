@@ -1,0 +1,98 @@
+{
+  "release": "V8.0.3-build0069",
+  "chart_archive": "FAIG_helm_chart-V8.0.3-build0069-FORTINET.tar.gz",
+  "chart_archive_sha256": "735ac3900bd7515326efddbd482a46b1c2f72a6952780b84a4d5eb0a6237fc09",
+  "source_repository": "dops-jfrog.fortinet-us.com/docker-fortiaigate-local",
+  "images": [
+    {
+      "image": "action-guard",
+      "tag": "V8.0.3-build0069",
+      "config_digest": "sha256:524f5d72b6498710f1fbae43d9fb0ff365dda713c2055090f54dbdc13308e1ba"
+    },
+    {
+      "image": "api",
+      "tag": "V8.0.3-build0069",
+      "config_digest": "sha256:73c2a9911c18a0d735da1ccfef5fcf64781eea772d716be65386a405a12d1bc4"
+    },
+    {
+      "image": "auth",
+      "tag": "V8.0.3-build0069",
+      "config_digest": "sha256:fad4b45a795af4bcd4b909635e5054e08bfcdd53ee6b47b8bf9ef76985ce09f6"
+    },
+    {
+      "image": "custom-triton",
+      "tag": "25.11-onnx-trt-agt-rpt-s1",
+      "config_digest": "sha256:f9cfa981387c8990e991bfa751d6ece466983574386ebabaf8cf9b4c7e271ac9"
+    },
+    {
+      "image": "device-adapter",
+      "tag": "V8.0.3-build0069",
+      "config_digest": "sha256:53dd1849468f77b981cff17f62fc283420e44e638f6779192efb1b448584d0bd"
+    },
+    {
+      "image": "fabric",
+      "tag": "V8.0.3-build0069",
+      "config_digest": "sha256:3684962ddc1e582b56ef9f43023895dd7527551447688930a6ecc5c1b2232ef7"
+    },
+    {
+      "image": "faig-models",
+      "tag": "0.0.6-s1",
+      "config_digest": "sha256:ae5169294caaacbafcc075fd425a3110ccc903374b46f969aea2323897a484f2"
+    },
+    {
+      "image": "guardrail",
+      "tag": "V8.0.3-build0069",
+      "config_digest": "sha256:7fa02190195fe2c099f95a393c36ebc7f0e58372a95af1b06902732f8fc28b6a"
+    },
+    {
+      "image": "guardrail-scanner",
+      "tag": "V8.0.3-build0069",
+      "config_digest": "sha256:f1c55f9dc1c96b1c303527fb9e015638ec9bc24737a0db57b0e2008855c5ee57"
+    },
+    {
+      "image": "license_manager",
+      "tag": "V8.0.3-build0069",
+      "config_digest": "sha256:37825190799c0fb25421485f79f1e665cfe41b8f326410b0786f5263bf7ef0c7"
+    },
+    {
+      "image": "llm-gateway",
+      "tag": "V8.0.3-build0069",
+      "config_digest": "sha256:9c78f945991b2c1a20ce04197b1d72c0a948637ee82d460a245a160c75990992"
+    },
+    {
+      "image": "logd",
+      "tag": "V8.0.3-build0069",
+      "config_digest": "sha256:a8a8901cbbe3cdb398c684b4974510194be0ce60d61e6fea028a0425dec10e99"
+    },
+    {
+      "image": "mcp-gateway",
+      "tag": "V8.0.3-build0069",
+      "config_digest": "sha256:5e85761bf81fc0c12a57e40a08981b6e00f6f1c64798ed1e9d6f2f47c993dbac"
+    },
+    {
+      "image": "observability",
+      "tag": "V8.0.3-build0069",
+      "config_digest": "sha256:26bc5efa0752fa6fa67e67e121d8ce1a91df38df20e1d762e15cb5059b5a7ed1"
+    },
+    {
+      "image": "plugin-adapter",
+      "tag": "V8.0.3-build0069",
+      "config_digest": "sha256:e70c9611292fb96c50bda702defb02dd21351b499a281dfed22a7b43c0f3722c"
+    },
+    {
+      "image": "plugin-adapter-mcp",
+      "tag": "V8.0.3-build0069",
+      "config_digest": "sha256:d454381874191bd8eee377c84edcf76529f2b82ff27dc2eb39bd59c0e74f68eb"
+    },
+    {
+      "image": "vllm-server",
+      "tag": "0.28.0-1-rpt-s1",
+      "config_digest": "sha256:bf297fd9ca2278fbb5718459af5a77bd83bba948b564fa649d00dec2b20a81e1"
+    },
+    {
+      "image": "webui",
+      "tag": "V8.0.3-build0069",
+      "config_digest": "sha256:a8aa6539626fd63a625b48aa0ad0cc9a6b5d783d1647381bd6691d03ddfa59e5"
+    }
+  ]
+}

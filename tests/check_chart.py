@@ -6,7 +6,7 @@ import yaml
 
 CHART = Path(__file__).resolve().parents[1] / "fortiaigate"
 REPO = "example.com/fortiaigate-v803"
-INVENTORY = json.loads((CHART.parent / "docs/build6228-images.json").read_text())
+INVENTORY = json.loads((CHART.parent / "docs/build0069-images.json").read_text())
 TAGS = {image["image"]: image["tag"] for image in INVENTORY["images"]}
 
 for mode in ("cpu", "shared", "dedicated", "device-disabled"):

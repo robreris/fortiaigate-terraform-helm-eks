@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- Verified FortiAIGate 8.0.3 build 0069 image inventory and [ECR staging instructions](docs/images-build0069.md).
+
 - Add the build 6220 image inventory and [ECR staging instructions](docs/images-build6220.md), including CPU-only staging.
 
 - Verified FortiAIGate 8.0.3 build 6207 image inventory and [ECR staging instructions](docs/images-build6207.md) with a Bash upload script for all 18 supplied Docker archives.
@@ -21,6 +23,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - CI formatting, Terraform validation, TFLint, Helm lint, chart/GPU/ingress render checks, mocked Terraform validation tests, and real certificate checks.
 
 ### Changed
+
+- Default Terraform, Helm, and the ECR staging script to FortiAIGate 8.0.3 build 0069.
 
 - Default to FortiAIGate 8.0.3 build 6228 and add its verified image inventory and [ECR staging instructions](docs/images-build6228.md). Port the gateway UTF-8 and RBAC Batch settings, the CPU-only metering flag, and the API's bundled vLLM status flag.
 

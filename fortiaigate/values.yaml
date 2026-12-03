@@ -28,9 +28,9 @@ fortiaigate:
     # Specify your container registry address and image tag.
     # Example:
     # repository: 192.168.0.1:5000
-    # tag: V8.0.3-build6228
+    # tag: V8.0.3-build0069
     repository: ""
-    tag: "V8.0.3-build6228"
+    tag: "V8.0.3-build0069"
     pullPolicy: IfNotPresent
     pullSecrets: []
 

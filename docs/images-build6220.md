@@ -1,6 +1,6 @@
 # Stage FortiAIGate 8.0.3 build 6220 images in ECR
 
-Mirror the vendor Docker archives to ECR before deploying build 6220. The current `v803` chart uses [build 6228 images](images-build6228.md). The [image inventory](build6220-images.json) records the chart archive SHA-256, exact image tags, and the config digests verified from the supplied archives.
+Mirror the vendor Docker archives to ECR before deploying build 6220. The current `v803` defaults use [build 0069 images](images-build0069.md). The [image inventory](build6220-images.json) records the chart archive SHA-256, exact image tags, and the config digests verified from the supplied archives.
 
 | Images | Tag |
 |--------|-----|

@@ -5,8 +5,8 @@ set -euo pipefail
 : "${AWS_REGION:?Set AWS_REGION to the destination ECR region}"
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-build=${1:-6228}
-if [[ "$build" != 6228 && "$build" != 6220 && "$build" != 6207 ]]; then
+build=${1:-0069}
+if [[ "$build" != 0069 && "$build" != 6228 && "$build" != 6220 && "$build" != 6207 ]]; then
   printf 'Unsupported FortiAIGate build: %s\n' "$build" >&2
   exit 1
 fi

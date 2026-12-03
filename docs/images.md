@@ -1,6 +1,6 @@
 # FortiAIGate 8.0.2 container images
 
-For the 8.0.3 chart on this branch, see the [build 6228 ECR guide](images-build6228.md). The instructions below apply to build 0055 on `main`.
+For the 8.0.3 chart on this branch, use the [build 0069 staging script](images-build0069.md#load-and-push). The instructions below apply to build 0055 on `main`.
 
 FortiAIGate 8.0.2 build0055 uses the following images under `var.image_repository`. The tags below were verified against the Docker manifests in the supplied 8.0.2 build0055 archives.
 
@@ -42,9 +42,9 @@ The old `core`, `scanner`, and `triton-models` images are no longer used.
 
 ## Load and push to ECR
 
-Set `BUILD_DIR` to the directory containing the individual Fortinet Docker `.tar` files after extracting the release bundle. Use the full version and build from the filename for `BUILD_RELEASE`, with the version immediately after the uppercase `V`. For `FAIG_api-V8.0.3-build6228-FORTINET.tar`, set `BUILD_RELEASE=V8.0.3-build6228`. The snippet reads each matching archive's `manifest.json` to find its Docker tag, including the separately versioned GPU images. Use Bash, GNU tar, jq, Docker, and AWS CLI credentials for the destination account. Allow enough local disk space for the large inference images.
+Set `BUILD_DIR` to the directory containing the individual Fortinet Docker `.tar` files after extracting the release bundle. Use the full version and build from the filename for `BUILD_RELEASE`, with the version immediately after the uppercase `V`. For `FAIG_api-V8.0.2-build0055-FORTINET.tar`, set `BUILD_RELEASE=V8.0.2-build0055`. The snippet reads each matching archive's `manifest.json` to find its Docker tag, including the separately versioned GPU images. Use Bash, GNU tar, jq, Docker, and AWS CLI credentials for the destination account. Allow enough local disk space for the large inference images.
 
-Set `AWS_REGION` and `ACCOUNT_ID` for your destination. Set `ECR_PREFIX` to the path after the registry hostname in Terraform's `image_repository`, such as `fortiaigate-v803` for 8.0.3. The loop stages the matching archives present in `BUILD_DIR`, so include every Fortinet image required by the target chart.
+Set `AWS_REGION` and `ACCOUNT_ID` for your destination. Set `ECR_PREFIX` to the path after the registry hostname in Terraform's `image_repository`, such as `fortiaigate` for 8.0.2. The loop stages the matching archives present in `BUILD_DIR`, so include every Fortinet image required by the target chart.
 
 ```bash
 set -euo pipefail
@@ -52,7 +52,7 @@ shopt -s nullglob
 : "${AWS_REGION:?Set AWS_REGION to the destination ECR region}"
 : "${ACCOUNT_ID:?Set ACCOUNT_ID to the destination AWS account ID}"
 : "${BUILD_DIR:?Set BUILD_DIR to the directory containing the individual Docker archives}"
-: "${BUILD_RELEASE:?Set BUILD_RELEASE to the full version and build in the filenames, such as V8.0.3-build6228}"
+: "${BUILD_RELEASE:?Set BUILD_RELEASE to the full version and build in the filenames, such as V8.0.2-build0055}"
 REGISTRY="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
 ECR_PREFIX="${ECR_PREFIX:-fortiaigate}"
 SOURCE="dops-jfrog.fortinet-us.com/docker-fortiaigate-local"

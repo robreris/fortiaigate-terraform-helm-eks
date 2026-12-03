@@ -41,12 +41,12 @@ If stage 1 fails or nodes are not Ready, fix it before stage 2. If VPC creation 
 
 Subsequent configuration changes normally use a full `terraform plan` and `terraform apply` with the same variable file. Targeting is reserved for this bootstrap and the [staged teardown](teardown.md). A healthy EKS bootstrap does not establish application readiness or validate the full teardown; verify each stage separately.
 
-## Upgrading to 8.0.3 build 6228
+## Upgrading to 8.0.3 build 0069
 
 Use `v803` and keep the existing release name, namespace, and state backend. The `main` branch deploys 8.0.2 build 0055.
 
 1. Back up PostgreSQL, Redis, EFS, Helm values, and the application Secrets, especially the master key, internal token, and Auth identity. Rehearse the upgrade against a restored copy before upgrading a production release.
-2. [Stage build 6228 images](images-build6228.md) and set `image_tag = "V8.0.3-build6228"` and `image_repository` to your ECR prefix ending in `/fortiaigate-v803`. For either ALB exposure mode, set the same-region ACM ARN for `ingress_host` and allow the chart's TLS 1.3 listener policy. Update prior HTTP-only listener overrides. [Ingress and TLS](ingress-and-tls.md)
+2. [Stage build 0069 images](images-build0069.md) and set `image_tag = "V8.0.3-build0069"` and `image_repository` to your ECR prefix ending in `/fortiaigate-v803`. For either ALB exposure mode, set the same-region ACM ARN for `ingress_host` and allow the chart's TLS 1.3 listener policy. Update prior HTTP-only listener overrides. [Ingress and TLS](ingress-and-tls.md)
 3. Review `extra_values_files` against the [chart values](../fortiaigate/values.yaml). If you previously enabled `inferenceHooks`, remove that override and account for the retired endpoint in any integration using it. Build 6220 also retires the MCP stdio runner. Provider timeouts and TLS verification, MCP server TLS verification, and guardrail scan limits are now set in the console. Auth is always deployed.
 4. Run a full `terraform plan` with the same tfvars and confirm that the VPC, EKS, node groups, EFS, and Kubernetes TLS Secret names are retained. Expect application and PostgreSQL rollouts. A first upgrade from 8.0.2 can also reissue the internal certificate to cover new service names.
 5. Apply after reviewing the plan. The Helm pre-upgrade job checks PostgreSQL before Helm changes release workloads. If it fails, check `kubectl -n <namespace> logs job/fortiaigate-schema-preflight`. If it reports a required schema bridge, obtain the supported migration procedure from Fortinet before retrying.
