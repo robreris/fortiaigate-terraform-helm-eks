@@ -239,6 +239,13 @@ spec:
         - name: FAIG_INSTREAM_HOLDBACK_CHARS
           value: {{ . | quote }}
         {{- end }}
+        # A tool call the plugin refused, in a prompt's history: judged with
+        # a marker in place of its arguments, left out, or judged as it is
+        # (fortiaigate.blockedHistory, Mantis 1362265). One helper feeds this
+        # pod and llm-gateway.
+        {{- with (include "fortiaigate.blockedHistoryEnv" . | trim) }}
+        {{- . | nindent 8 }}
+        {{- end }}
         - name: PLUGIN_ADAPTER_VAULT_IDLE
           value: {{ $pa.vaultIdle | quote }}
         # With more than one replica the open streamed answers are kept in

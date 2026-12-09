@@ -60,12 +60,19 @@ spec:
         - {name: scim, containerPort: 9444}
         # The mTLS port accepts workload certificates only. Public metadata
         # confirms OAuth initialization without exposing the private listener.
+        {{- if eq .Values.fortiaigate.image.tag "V8.0.3-build6238" }}
+        startupProbe:
+          httpGet: {path: /livez, port: oauth, scheme: HTTPS}
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 36
+        {{- end }}
         readinessProbe:
           httpGet: {path: /healthz, port: oauth, scheme: HTTPS}
           initialDelaySeconds: 5
           timeoutSeconds: 3
         livenessProbe:
-          httpGet: {path: /healthz, port: oauth, scheme: HTTPS}
+          httpGet: {path: {{ ternary "/livez" "/healthz" (eq .Values.fortiaigate.image.tag "V8.0.3-build6238") }}, port: oauth, scheme: HTTPS}
           initialDelaySeconds: 15
         env:
         # Virtual-key custody uses the same persistent key as API and DP Agent.

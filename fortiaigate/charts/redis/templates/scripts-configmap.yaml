@@ -12,6 +12,9 @@ metadata:
   {{- if .Values.commonAnnotations }}
   annotations: {{- include "common.tplvalues.render" ( dict "value" .Values.commonAnnotations "context" $ ) | nindent 4 }}
   {{- end }}
+{{- if and .Values.useFortinetImage (or (ne .Values.architecture "standalone") .Values.sentinel.enabled (ne .Values.master.kind "StatefulSet") (ne (int64 .Values.master.count) 1) (not .Values.auth.enabled) (not .Values.master.persistence.enabled) .Values.master.persistence.existingClaim .Values.master.persistence.subPath .Values.master.persistence.subPathExpr .Values.volumePermissions.enabled) }}
+{{- fail "redis.useFortinetImage requires one authenticated standalone StatefulSet with a dedicated claim and no volume-permissions sidecar" }}
+{{- end }}
 data:
 {{- if and (eq .Values.architecture "replication") .Values.sentinel.enabled }}
   start-node.sh: |
@@ -816,6 +819,49 @@ data:
   {{- end }}
 {{- else }}
   start-master.sh: |
+    {{- if .Values.useFortinetImage }}
+    #!/bin/sh
+    set -eu
+
+    mounted=/opt/bitnami/redis/mounted-etc
+    config=/opt/bitnami/redis/etc
+    for file in redis.conf master.conf users.acl; do
+        if [ -f "$mounted/$file" ]; then
+            cp "$mounted/$file" "$config/$file"
+        fi
+    done
+
+    if [ "$REDIS_TLS_ENABLED" = yes ]; then
+        set -- --port 0 --tls-port "$REDIS_TLS_PORT" \
+            --tls-cert-file "$REDIS_TLS_CERT_FILE" --tls-key-file "$REDIS_TLS_KEY_FILE" \
+            --tls-auth-clients "$REDIS_TLS_AUTH_CLIENTS"
+        if [ -n "${REDIS_TLS_CA_FILE:-}" ]; then
+            set -- "$@" --tls-ca-cert-file "$REDIS_TLS_CA_FILE"
+        fi
+        if [ -n "${REDIS_TLS_DH_PARAMS_FILE:-}" ]; then
+            set -- "$@" --tls-dh-params-file "$REDIS_TLS_DH_PARAMS_FILE"
+        fi
+    else
+        set -- --port "$REDIS_PORT"
+    fi
+    {{- if .Values.auth.enabled }}
+    if [ -n "${REDIS_PASSWORD_FILE:-}" ]; then
+        REDIS_PASSWORD=$(cat "$REDIS_PASSWORD_FILE")
+    fi
+    : "${REDIS_PASSWORD:?Redis authentication requires a nonempty password}"
+    set -- "$@" --requirepass "$REDIS_PASSWORD"
+    {{- end }}
+    set -- "$@" --include "$config/redis.conf" --include "$config/master.conf"
+    {{- range .Values.master.extraFlags }}
+    set -- "$@" '{{ . | replace "'" "'\"'\"'" }}'
+    {{- end }}
+    {{- range .Values.master.preExecCmds }}
+    {{- . | nindent 4 }}
+    {{- end }}
+    data={{ .Values.master.persistence.path | quote }}/fortinet-redis7
+    mkdir -p "$data"
+    exec redis-server "$@" --dir "$data"
+    {{- else }}
     #!/bin/bash
 
     [[ -f $REDIS_PASSWORD_FILE ]] && export REDIS_PASSWORD="$(< "${REDIS_PASSWORD_FILE}")"
@@ -869,6 +915,7 @@ data:
     exec {{ .Values.master.command }} "${ARGS[@]}"
     {{- else }}
     exec redis-server "${ARGS[@]}"
+    {{- end }}
     {{- end }}
   {{- if eq .Values.architecture "replication" }}
   start-replica.sh: |

@@ -5,23 +5,28 @@ set -euo pipefail
 : "${AWS_REGION:?Set AWS_REGION to the destination ECR region}"
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-build=${1:-0069}
-if [[ "$build" != 0069 && "$build" != 6228 && "$build" != 6220 && "$build" != 6207 ]]; then
+build=${1:-6238}
+if [[ "$build" != 0069 && "$build" != 6238 && "$build" != 6228 && "$build" != 6220 && "$build" != 6207 ]]; then
   printf 'Unsupported FortiAIGate build: %s\n' "$build" >&2
   exit 1
 fi
 inventory="$script_dir/../docs/build${build}-images.json"
 release=$(jq -er '.release' "$inventory")
 source=$(jq -er '.source_repository' "$inventory")
-images=$(jq -er --arg cpu_only "${CPU_ONLY:-0}" '
+case "${DATABASE_PROFILE:-fortinet}" in
+  fortinet|bitnami) ;;
+  *) printf 'DATABASE_PROFILE must be fortinet or bitnami.\n' >&2; exit 1 ;;
+esac
+images=$(jq -er --arg cpu_only "${CPU_ONLY:-0}" --arg db_profile "${DATABASE_PROFILE:-fortinet}" --arg source "$source" '
   .images[]
   | select($cpu_only != "1" or (.image | IN("custom-triton", "faig-models", "vllm-server") | not))
-  | [.image, .tag, (.config_digest // "archive")] | @tsv
+  | select($db_profile != "bitnami" or (.image | IN("postgresql", "redis") | not))
+  | [.image, .tag, (.config_digest // "archive"), (.source_image // ($source + "/" + .image))] | @tsv
 ' "$inventory")
 
 declare -A config_digests
 missing_archive=false
-while IFS=$'\t' read -r image _ _; do
+while IFS=$'\t' read -r image _ _ _; do
   archive="${BUILD_DIR}/FAIG_${image}-${release}-FORTINET.tar"
   if [[ ! -r "$archive" || ! -s "$archive" ]]; then
     printf 'Archive missing, empty, or unreadable: %s\n' "$archive" >&2
@@ -32,10 +37,10 @@ if [[ "$missing_archive" == true ]]; then
   exit 1
 fi
 
-while IFS=$'\t' read -r image tag expected_digest; do
+while IFS=$'\t' read -r image tag expected_digest source_image; do
   if [[ "$expected_digest" == archive ]]; then
     archive="${BUILD_DIR}/FAIG_${image}-${release}-FORTINET.tar"
-    local_image="${source}/${image}:${tag}"
+    local_image="${source_image}:${tag}"
     # Use the exact image's config from the supplied Docker archive when the
     # release inventory could not record its digest.
     config_path=$(tar --occurrence=1 -xOf "$archive" manifest.json \
@@ -74,7 +79,7 @@ ecr_config_digest() {
         end'
 }
 
-while IFS=$'\t' read -r image tag _; do
+while IFS=$'\t' read -r image tag _ source_image; do
   expected_digest=${config_digests[$image]}
   archive="${BUILD_DIR}/FAIG_${image}-${release}-FORTINET.tar"
   repository="${repository_prefix}/${image}"
@@ -101,7 +106,7 @@ while IFS=$'\t' read -r image tag _; do
   fi
 
   docker load --input "$archive"
-  local_image="${source}/${image}:${tag}"
+  local_image="${source_image}:${tag}"
   loaded_digest=$(docker image inspect --format '{{.Id}}' "$local_image")
   if [[ "$loaded_digest" != "$expected_digest" ]]; then
     printf 'Loaded image mismatch for %s: expected %s, found %s\n' \

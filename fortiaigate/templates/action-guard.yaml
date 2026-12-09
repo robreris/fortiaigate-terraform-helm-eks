@@ -68,6 +68,15 @@ spec:
         # /healthz is a static handler (internal/httpapi/misc.go): it does NOT
         # touch the database, so it reports "process is up", not "usable". It
         # needs no client certificate under tls.mutual.
+        startupProbe:
+          httpGet:
+            path: /healthz
+            port: http
+            {{- if .Values.tls.enabled }}
+            scheme: HTTPS
+            {{- end }}
+          periodSeconds: 5
+          failureThreshold: 36
         livenessProbe:
           httpGet:
             path: /healthz

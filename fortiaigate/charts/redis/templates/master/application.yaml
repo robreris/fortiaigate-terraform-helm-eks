@@ -5,15 +5,25 @@ SPDX-License-Identifier: APACHE-2.0
 
 {{- if gt (int64 .Values.master.count) 0 -}}
 {{- if or (not (eq .Values.architecture "replication")) (not .Values.sentinel.enabled) }}
+{{- $name := printf "%s-master" (include "common.names.fullname" .) }}
+{{- $fortinet := .Values.useFortinetImage | default false }}
+{{- $profile := ternary "fortinet" "legacy" $fortinet }}
+{{- $dataVolume := ternary "fortinet-redis-data" "redis-data" $fortinet }}
+{{- if eq .Values.master.kind "StatefulSet" }}
+{{- include "fortiaigate.checkDatabaseProfile" (dict "context" . "name" $name "profile" $profile "volume" $dataVolume) }}
+{{- end }}
 apiVersion: {{ include "common.capabilities.statefulset.apiVersion" . }}
 kind: {{ .Values.master.kind }}
 metadata:
-  name: {{ printf "%s-master" (include "common.names.fullname" .) }}
+  name: {{ $name }}
   namespace: {{ include "common.names.namespace" . | quote }}
   labels: {{- include "common.labels.standard" ( dict "customLabels" .Values.commonLabels "context" $ ) | nindent 4 }}
     app.kubernetes.io/component: master
-  {{- if or .Values.commonAnnotations .Values.master.annotations }}
-  {{- $annotations := include "common.tplvalues.merge" ( dict "values" ( list .Values.master.annotations .Values.commonAnnotations ) "context" . ) }}
+  {{- if or $fortinet .Values.commonAnnotations .Values.master.annotations }}
+  {{- $annotations := include "common.tplvalues.merge" ( dict "values" ( list .Values.master.annotations .Values.commonAnnotations ) "context" . ) | fromYaml }}
+  {{- if $fortinet }}
+  {{- $_ := set $annotations "fortiaigate.com/database-profile" $profile }}
+  {{- end }}
   annotations: {{- include "common.tplvalues.render" ( dict "value" $annotations "context" $) | nindent 4 }}
   {{- end }}
 spec:
@@ -126,7 +136,7 @@ spec:
           command: {{- include "common.tplvalues.render" (dict "value" .Values.master.command "context" $) | nindent 12 }}
           {{- else }}
           command:
-            - /bin/bash
+            - {{ ternary "/bin/sh" "/bin/bash" $fortinet }}
           {{- end }}
           {{- if .Values.diagnosticMode.enabled }}
           args: {{- include "common.tplvalues.render" (dict "value" .Values.diagnosticMode.args "context" $) | nindent 12 }}
@@ -134,7 +144,9 @@ spec:
           args: {{- include "common.tplvalues.render" (dict "value" .Values.master.args "context" $) | nindent 12 }}
           {{- else }}
           args:
+            {{- if not $fortinet }}
             - -ec
+            {{- end }}
             - /opt/bitnami/scripts/start-scripts/start-master.sh
           {{- end }}
           env:
@@ -210,15 +222,23 @@ spec:
           livenessProbe:
             initialDelaySeconds: {{ .Values.master.livenessProbe.initialDelaySeconds }}
             periodSeconds: {{ .Values.master.livenessProbe.periodSeconds }}
-            # One second longer than command timeout should prevent generation of zombie processes.
+            {{- if not $fortinet }}
+            # Allow time for the legacy script's own command timeout.
+            {{- end }}
             timeoutSeconds: {{ add1 .Values.master.livenessProbe.timeoutSeconds }}
             successThreshold: {{ .Values.master.livenessProbe.successThreshold }}
             failureThreshold: {{ .Values.master.livenessProbe.failureThreshold }}
             exec:
               command:
+                {{- if $fortinet }}
+                - /bin/sh
+                - /health/ping_local.sh
+                - liveness
+                {{- else }}
                 - /bin/bash
                 - -ec
                 - "/health/ping_liveness_local.sh {{ .Values.master.livenessProbe.timeoutSeconds }}"
+                {{- end }}
           {{- end }}
           {{- if .Values.master.customReadinessProbe }}
           readinessProbe: {{- include "common.tplvalues.render" (dict "value" .Values.master.customReadinessProbe "context" $) | nindent 12 }}
@@ -231,9 +251,15 @@ spec:
             failureThreshold: {{ .Values.master.readinessProbe.failureThreshold }}
             exec:
               command:
+                {{- if $fortinet }}
+                - /bin/sh
+                - /health/ping_local.sh
+                - readiness
+                {{- else }}
                 - /bin/bash
                 - -ec
                 - "/health/ping_readiness_local.sh {{ .Values.master.readinessProbe.timeoutSeconds }}"
+                {{- end }}
           {{- end }}
           {{- end }}
           {{- if .Values.master.resources }}
@@ -250,7 +276,7 @@ spec:
             - name: redis-password
               mountPath: /opt/bitnami/redis/secrets/
             {{- end }}
-            - name: redis-data
+            - name: {{ $dataVolume }}
               mountPath: {{ .Values.master.persistence.path }}
               {{- if .Values.master.persistence.subPath }}
               subPath: {{ .Values.master.persistence.subPath }}
@@ -259,7 +285,7 @@ spec:
               {{- end }}
             - name: config
               mountPath: /opt/bitnami/redis/mounted-etc
-            {{- if and .Values.master.containerSecurityContext.enabled .Values.master.containerSecurityContext.readOnlyRootFilesystem }}
+            {{- if or $fortinet (and .Values.master.containerSecurityContext.enabled .Values.master.containerSecurityContext.readOnlyRootFilesystem) }}
             - name: empty-dir
               mountPath: /opt/bitnami/redis/etc/
               subPath: app-conf-dir
@@ -423,7 +449,7 @@ spec:
           resources: {{- include "common.resources.preset" (dict "type" .Values.volumePermissions.resourcesPreset) | nindent 12 }}
           {{- end }}
           volumeMounts:
-            - name: redis-data
+            - name: {{ $dataVolume }}
               mountPath: {{ .Values.master.persistence.path }}
               {{- if .Values.master.persistence.subPath }}
               subPath: {{ .Values.master.persistence.subPath }}
@@ -482,7 +508,7 @@ spec:
           hostPath:
             path: /sys
         {{- end }}
-        {{- if or (and .Values.master.containerSecurityContext.enabled .Values.master.containerSecurityContext.readOnlyRootFilesystem) (and .Values.metrics.enabled .Values.metrics.containerSecurityContext.enabled .Values.metrics.containerSecurityContext.readOnlyRootFilesystem) }}
+        {{- if or $fortinet (and .Values.master.containerSecurityContext.enabled .Values.master.containerSecurityContext.readOnlyRootFilesystem) (and .Values.metrics.enabled .Values.metrics.containerSecurityContext.enabled .Values.metrics.containerSecurityContext.readOnlyRootFilesystem) }}
         - name: empty-dir
           {{- if or .Values.master.persistence.medium .Values.master.persistence.sizeLimit }}
           emptyDir:
@@ -509,7 +535,7 @@ spec:
         {{- include "common.tplvalues.render" ( dict "value" .Values.metrics.extraVolumes "context" $ ) | nindent 8 }}
         {{- end }}
   {{- if or (not .Values.master.persistence.enabled) (eq .Values.master.kind "DaemonSet") }}
-        - name: redis-data
+        - name: {{ $dataVolume }}
           {{- if or .Values.master.persistence.medium .Values.master.persistence.sizeLimit }}
           emptyDir:
             {{- if .Values.master.persistence.medium }}
@@ -522,11 +548,11 @@ spec:
           emptyDir: {}
           {{- end }}
   {{- else if .Values.master.persistence.existingClaim }}
-        - name: redis-data
+        - name: {{ $dataVolume }}
           persistentVolumeClaim:
             claimName: {{ printf "%s" (tpl .Values.master.persistence.existingClaim .) }}
   {{- else if (eq .Values.master.kind "Deployment") }}
-        - name: redis-data
+        - name: {{ $dataVolume }}
           persistentVolumeClaim:
             claimName: {{ printf "redis-data-%s-master" (include "common.names.fullname" .) }}
   {{- else }}
@@ -539,7 +565,7 @@ spec:
     - apiVersion: v1
       kind: PersistentVolumeClaim
       metadata:
-        name: redis-data
+        name: {{ $dataVolume }}
         {{- $claimLabels := include "common.tplvalues.merge" ( dict "values" ( list .Values.master.persistence.labels .Values.commonLabels ) "context" . ) }}
         labels: {{- include "common.labels.matchLabels" ( dict "customLabels" $claimLabels "context" $ ) | nindent 10 }}
           app.kubernetes.io/component: master

@@ -1,0 +1,110 @@
+{
+  "release": "V8.0.3-build6238",
+  "chart_archive": "FAIG_helm_chart-V8.0.3-build6238-FORTINET.tar.gz",
+  "chart_archive_sha256": "5a23469629d7657ed3d6f1550e31f6ee506980f8855a988cda6565cfb72643cd",
+  "source_repository": "dops-jfrog.fortinet-us.com/docker-fortiaigate-local",
+  "images": [
+    {
+      "image": "action-guard",
+      "tag": "V8.0.3-build6238",
+      "config_digest": "sha256:9dd6f53514d3835d3b6a660832c58639a7c882de5e15243ee550fd4f2bbaaea6"
+    },
+    {
+      "image": "api",
+      "tag": "V8.0.3-build6238",
+      "config_digest": "sha256:a8dec895bd02095fefb9503cd01929d6abcee2314bcaabe6dba844a5bef6d5d1"
+    },
+    {
+      "image": "auth",
+      "tag": "V8.0.3-build6238",
+      "config_digest": "sha256:81df0692043f043821a78c125945bd0bef6e90ac007c15469ee2906bb910379d"
+    },
+    {
+      "image": "custom-triton",
+      "tag": "25.11-onnx-trt-agt-rpt-s1",
+      "config_digest": "sha256:f9cfa981387c8990e991bfa751d6ece466983574386ebabaf8cf9b4c7e271ac9"
+    },
+    {
+      "image": "device-adapter",
+      "tag": "V8.0.3-build6238",
+      "config_digest": "sha256:061b7dd743468c3f084394d141ff22e696ad574bc5ca28fdda199e0a6ce93a88"
+    },
+    {
+      "image": "fabric",
+      "tag": "V8.0.3-build6238",
+      "config_digest": "sha256:3330b7d38f86375de5ef272b79f5ec137aab9c9c97ba90746ac3cdb32ff5bc56"
+    },
+    {
+      "image": "faig-models",
+      "tag": "0.0.7-s1",
+      "config_digest": "sha256:66c41a866feea6f49e682c8469dc385ea19112220cb82c5fd6345a4ec3ec41f6"
+    },
+    {
+      "image": "guardrail",
+      "tag": "V8.0.3-build6238",
+      "config_digest": "sha256:1714b64639b7ed240388b11f5b8a7cd422b4fe747f815d9e47928e72ab531fc2"
+    },
+    {
+      "image": "guardrail-scanner",
+      "tag": "V8.0.3-build6238",
+      "config_digest": "sha256:4ab2c3cc02f71143c81592e541e4d0841683d7dad1ca4d5953851b69ac04ab88"
+    },
+    {
+      "image": "license_manager",
+      "tag": "V8.0.3-build6238",
+      "config_digest": "sha256:8a9ff3ac4b597d585bcdbae61638351767c78194aaa1b3d2914d7ef193ad7e6b"
+    },
+    {
+      "image": "llm-gateway",
+      "tag": "V8.0.3-build6238",
+      "config_digest": "sha256:d4cd547d5ed03aa1493513ece5696aa4a649040d4044d745b9d31e1f13edbaaa"
+    },
+    {
+      "image": "logd",
+      "tag": "V8.0.3-build6238",
+      "config_digest": "sha256:688da167365c8485c0762cf13f0686e0b06ed1e999a906a9497eccb080a41b94"
+    },
+    {
+      "image": "mcp-gateway",
+      "tag": "V8.0.3-build6238",
+      "config_digest": "sha256:89b279e2259dccbf0daf02084a7723240ed3e7297472cd13e9dd6782c880afd3"
+    },
+    {
+      "image": "observability",
+      "tag": "V8.0.3-build6238",
+      "config_digest": "sha256:f835956eee53524cd2c31f127f3aad99b04421441ef42eef80959645c1618268"
+    },
+    {
+      "image": "plugin-adapter",
+      "tag": "V8.0.3-build6238",
+      "config_digest": "sha256:8bfbbd278c39b7321ae588d6dc088546203b1b68df27f8eb15817fd4a544736e"
+    },
+    {
+      "image": "plugin-adapter-mcp",
+      "tag": "V8.0.3-build6238",
+      "config_digest": "sha256:00599f6ebc43b5270b5e4e5b36772e88eec426391b5a64e59ab0a912f50b6c27"
+    },
+    {
+      "image": "postgresql",
+      "tag": "V8.0.3-build6238-amd64",
+      "config_digest": "sha256:e5239292d482a4ff5c2b69e141557a7b99e92a6327e2ee3208abee4ebf45a787",
+      "source_image": "localhost/fortinet/fortiaigate-postgresql"
+    },
+    {
+      "image": "redis",
+      "tag": "V8.0.3-build6238-amd64",
+      "config_digest": "sha256:e1d8b7e3f02db2538595bcf24cd24d6591ecfdbb08c33c332c9e597cb8fea49e",
+      "source_image": "localhost/fortinet/fortiaigate-redis"
+    },
+    {
+      "image": "vllm-server",
+      "tag": "0.28.0-1-rpt-s1",
+      "config_digest": "sha256:bf297fd9ca2278fbb5718459af5a77bd83bba948b564fa649d00dec2b20a81e1"
+    },
+    {
+      "image": "webui",
+      "tag": "V8.0.3-build6238",
+      "config_digest": "sha256:08af8f6bfbd20e32d2b87600c43b0871b4a1744428abf5167be17d5f5e8c8e7d"
+    }
+  ]
+}

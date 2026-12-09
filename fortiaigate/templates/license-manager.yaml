@@ -1,3 +1,10 @@
+{{- if .Values.license_manager.fdsHost -}}
+{{- fail "license_manager.fdsHost has been retired. Remove it and set license_manager.fdsEnv to prod or dev." -}}
+{{- end -}}
+{{- $fdsEnv := .Values.license_manager.fdsEnv -}}
+{{- if not (or (kindIs "invalid" $fdsEnv) (has $fdsEnv (list "" "prod" "dev"))) -}}
+{{- fail "license_manager.fdsEnv must be empty, prod, or dev" -}}
+{{- end -}}
 # License Manager — a leader-elected pair, no longer a per-node DaemonSet.
 #
 # It was a DaemonSet because a licence belonged to a NODE and each pod validated
@@ -68,6 +75,15 @@ spec:
         # PROBES. TLS is always on (the server self-signs when no cert is
         # mounted), so both are HTTPS; kubelet does not verify the certificate.
         #
+        # License Manager waits for PostgreSQL before it starts the listener.
+        startupProbe:
+          httpGet:
+            path: /healthz
+            port: 9443
+            scheme: HTTPS
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 36
         # LIVENESS TOUCHES NOTHING BUT THE PROCESS. /healthz is a constant, so
         # it fires only for a genuinely wedged server. Pointing it at anything
         # external — the database above all — would turn an outage over there
@@ -196,6 +212,8 @@ spec:
             fieldRef:
               apiVersion: v1
               fieldPath: metadata.name
+        - name: FDS_ENV
+          value: {{ $fdsEnv | default "prod" | quote }}
         - name: PROXY_ENABLED
           value: {{ .Values.license_manager.proxy.enabled | quote }}
         - name: PROXY_IP_ADDRESS

@@ -66,6 +66,7 @@ For a full deletion, after confirming no workloads use the filesystem and backup
 # Namespace deletion also removes any manually created resources in that namespace.
 terraform destroy \
   -target=kubernetes_storage_class.efs \
+  -target=kubernetes_storage_class.efs_postgresql \
   -target=kubernetes_namespace.fortiaigate \
   -var-file="$FAIG_VARS"
 

@@ -493,6 +493,36 @@ prints the resolved figure.
 
 
 {{/*
+FAIG_BLOCKED_HISTORY (fortiaigate.blockedHistory, Mantis 1362265): what
+llm-gateway and plugin-adapter do with a turn of a conversation's history that
+FortiAIGate blocked. Emitted into BOTH, which must read the same word, so one
+helper feeds them. Rendered only when set: a values file from before the key
+(--reuse-values) keeps each binary's default, replace. A word other than
+replace, strip or keep FAILS the render, naming it: llm-gateway would keep its
+default with a warning and plugin-adapter would refuse to start, each only
+after the upgrade had rolled it.
+
+Usage, inside a container's env list:
+  {{- with (include "fortiaigate.blockedHistoryEnv" . | trim) }}
+  {{- . | nindent 8 }}
+  {{- end }}
+*/}}
+{{- define "fortiaigate.blockedHistoryEnv" -}}
+{{- $raw := (.Values.fortiaigate).blockedHistory -}}
+{{- $v := "" -}}
+{{- if not (kindIs "invalid" $raw) -}}
+{{- $v = $raw | toString | trim | lower -}}
+{{- end -}}
+{{- if $v -}}
+{{- if not (has $v (list "replace" "strip" "keep")) -}}
+{{- fail (printf "fortiaigate.blockedHistory=%q is not replace, strip or keep" ($raw | toString)) -}}
+{{- end -}}
+- name: FAIG_BLOCKED_HISTORY
+  value: {{ $v | quote }}
+{{- end -}}
+{{- end -}}
+
+{{/*
 Failure-policy env pins (fortiaigate.failurePolicy.*, #91). Emitted into BOTH
 the llm-gateway and the api containers: the gateway applies the policy on every
 request, api's manual Check Health sends failThreshold attempts and its
@@ -569,8 +599,10 @@ Usage, inside a container's env list:
 {{/*
 One failure-policy pin, validated and re-printed as plain decimal digits — or
 "" when it is not pinned. Args: key (the values path, for the message), value,
-min. Fails the render on anything go-common/failpolicy.FromEnv would refuse, so
-a pin that renders is a pin both pods accept.
+min, and optionally unset (what an empty value means, for the message;
+"empty to leave it unpinned" by default; fabric.maxStreams.* use it too).
+Fails the render on anything go-common/failpolicy.FromEnv would refuse, so a
+pin that renders is a pin both pods accept.
 
 Re-printed, never passed through with toString, because of what Helm hands a
 template. A number in a values FILE arrives as float64 (the YAML is decoded as
@@ -597,7 +629,8 @@ Then the range: min (0 for retryTimes, 1 for the other two) to 2147483647.
 {{- $v := .value -}}
 {{- $n := 0 -}}
 {{- $set := false -}}
-{{- $why := printf "%s must be a whole number from %d to 2147483647, or empty to leave it unpinned; got %#v" .key .min $v -}}
+{{- $unset := .unset | default "empty to leave it unpinned" -}}
+{{- $why := printf "%s must be a whole number from %d to 2147483647, or %s; got %#v" .key .min $unset $v -}}
 {{- if kindIs "invalid" $v -}}
 {{- else if kindIs "string" $v -}}
 {{- $s := trim $v -}}
@@ -621,7 +654,7 @@ Then the range: min (0 for retryTimes, 1 for the other two) to 2147483647.
 {{- fail $why -}}
 {{- end -}}
 {{- if or (lt $f -2147483648.0) (gt $f 2147483647.0) -}}
-{{- fail (printf "%s must be a whole number from %d to 2147483647, or empty to leave it unpinned; got %.0f" .key .min $f) -}}
+{{- fail (printf "%s must be a whole number from %d to 2147483647, or %s; got %.0f" .key .min $unset $f) -}}
 {{- end -}}
 {{- $n = int64 $f -}}
 {{- $set = true -}}
@@ -658,7 +691,7 @@ NOTES.txt and in k8s/tests/test_gpu_profiles_render.py — CLAUDE.md's
 "New GPU-sized knob" bullet.
 */}}
 {{- define "fortiaigate.gpuProfileKeys" -}}
-{{- dict "triton" (dict "dlpInstancesPerGpu" false "dlpMaxBatchSize" false "cpuLimit" false) "vllm" (dict "maxModelLen" false "maxNumSeqs" false "apiServerCount" false "blockSize" true "gpuMemoryUtilization" true "cpuLimit" false "cpuRequest" false) "guardrail" (dict "dlpQueueChars" false "policyQueueChars" false) | toJson -}}
+{{- dict "triton" (dict "dlpInstancesPerGpu" false "dlpMaxBatchSize" false "cpuLimit" false) "vllm" (dict "maxModelLen" false "maxNumSeqs" false "apiServerCount" false "blockSize" true "gpuMemoryUtilization" true "kvCacheDtype" false "cpuLimit" false "cpuRequest" false) "guardrail" (dict "dlpQueueChars" false "policyQueueChars" false) | toJson -}}
 {{- end }}
 
 {{/*
@@ -1157,6 +1190,8 @@ What to do instead, for fortiaigate.extraEnv's refusal of an owned name.
   "FAIG_MEMORY_LIMIT_BYTES" "it follows fabric.resources.limits.memory"
   "FABRIC_INSTREAM_WINDOW_CHARS" "set fabric.inStream.windowChars instead"
   "FABRIC_INSTREAM_HOLDBACK_CHARS" "set fabric.inStream.holdbackChars instead"
+  "FABRIC_MAX_STREAMS" "set fabric.maxStreams.perPod instead"
+  "FABRIC_MAX_STREAMS_PER_DEVICE" "set fabric.maxStreams.perDevice instead"
 -}}
 {{- if hasKey $by . -}}{{ get $by . }}
 {{- else if hasPrefix "REDIS_SSL_" . -}}it follows redis.tls.enabled

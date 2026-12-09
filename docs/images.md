@@ -1,6 +1,6 @@
 # FortiAIGate 8.0.2 container images
 
-For the 8.0.3 chart on this branch, use the [build 0069 staging script](images-build0069.md#load-and-push). The instructions below apply to build 0055 on `main`.
+For the current 8.0.3 branch, use the [dev build 6238 ECR staging instructions](images-build6238.md). See [build 0069](images-build0069.md) for the prior image set. The legacy application inventory below applies to build 0055 on `main`. Its Bitnami database image tags also apply to the 8.0.3 Bitnami profile.
 
 FortiAIGate 8.0.2 build0055 uses the following images under `var.image_repository`. The tags below were verified against the Docker manifests in the supplied 8.0.2 build0055 archives.
 

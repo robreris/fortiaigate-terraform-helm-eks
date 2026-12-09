@@ -1,0 +1,44 @@
+# Build 6238 fresh installations. Use new, dedicated claims for both databases.
+postgresql:
+  useFortinetImage: true
+  image:
+    registry: localhost
+    repository: fortinet/fortiaigate-postgresql
+    tag: V8.0.3-build6238-amd64
+    digest: ""
+  postgresqlDataDir: /var/lib/postgresql/pgdata
+  volumePermissions:
+    enabled: false
+  primary:
+    podSecurityContext:
+      fsGroup: 70
+    containerSecurityContext:
+      runAsUser: 70
+      runAsGroup: 70
+    startupProbe:
+      enabled: true
+      periodSeconds: 5
+      failureThreshold: 120
+    persistence:
+      mountPath: /var/lib/postgresql
+      volumeName: fortinet-postgresql-data
+      existingClaim: ""
+      accessModes: [ReadWriteOnce]
+
+redis:
+  useFortinetImage: true
+  image:
+    registry: localhost
+    repository: fortinet/fortiaigate-redis
+    tag: V8.0.3-build6238-amd64
+    digest: ""
+  volumePermissions:
+    enabled: false
+  master:
+    startupProbe:
+      enabled: true
+      periodSeconds: 5
+      failureThreshold: 120
+    persistence:
+      existingClaim: ""
+      accessModes: [ReadWriteOnce]

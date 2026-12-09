@@ -38,6 +38,36 @@ locals {
     }
   })] : []
 
+  image_registry = split("/", var.image_repository)[0]
+
+  fortinet_database_values = var.database_profile == "fortinet" ? [
+    file("${path.module}/fortiaigate/values-fortinet-databases.yaml"),
+    yamlencode({
+      postgresql = {
+        image = {
+          registry   = local.image_registry
+          repository = trimprefix("${var.image_repository}/postgresql", "${local.image_registry}/")
+        }
+        primary = {
+          persistence = {
+            storageClass = kubernetes_storage_class.efs_postgresql[0].metadata[0].name
+          }
+        }
+      }
+      redis = {
+        image = {
+          registry   = local.image_registry
+          repository = trimprefix("${var.image_repository}/redis", "${local.image_registry}/")
+        }
+        master = {
+          persistence = {
+            storageClass = kubernetes_storage_class.efs.metadata[0].name
+          }
+        }
+      }
+    }),
+  ] : []
+
   # Terraform owns the TLS Secret, so pass both the name and a stable checksum
   # into Helm. Pod template annotations use the checksum to trigger rollouts
   # when Terraform regenerates the certificate.
@@ -125,12 +155,20 @@ resource "helm_release" "fortiaigate" {
     helm_release.nvidia_device_plugin,
   ]
 
+  lifecycle {
+    precondition {
+      condition     = var.database_profile != "fortinet" || var.image_tag == "V8.0.3-build6238"
+      error_message = "The Fortinet database profile requires image_tag V8.0.3-build6238."
+    }
+  }
+
   # Values are merged left-to-right; later entries take precedence.
   # Advanced files override profile defaults; explicit tfvars tuning and
-  # mandatory placement/ingress/TLS settings take precedence over those files.
+  # mandatory placement/database/ingress/TLS settings take precedence over those files.
   values = concat(
     local.gpu_helm_values,
     local.gpu_values,
+    local.fortinet_database_values,
     local.ingress_annotation_values,
     local.tls_values,
   )

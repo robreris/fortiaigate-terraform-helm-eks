@@ -1,0 +1,11 @@
+{{- if or .Values.postgresql.useFortinetImage .Values.redis.useFortinetImage -}}
+  {{- if not (and .Values.postgresql.enabled .Values.redis.enabled .Values.postgresql.useFortinetImage .Values.redis.useFortinetImage) -}}
+    {{- fail "Enable the Fortinet profile for PostgreSQL and Redis together" -}}
+  {{- end -}}
+  {{- range $name := list "postgresql" "redis" -}}
+    {{- $config := index $.Values $name -}}
+    {{- if or (contains "bitnami" $config.image.repository) (not (or $config.image.tag $config.image.digest)) -}}
+      {{- fail (printf "Set the Fortinet %s image tag or digest when installing from source, or use the packaged Helm chart" $name) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}

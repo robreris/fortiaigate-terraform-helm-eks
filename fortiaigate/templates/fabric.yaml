@@ -299,10 +299,22 @@ spec:
         - name: FABRIC_INSTREAM_HOLDBACK_CHARS
           value: {{ . | quote }}
         {{- end }}
+        {{- /* The /scan2 open-stream limits, rendered only when set (the
+               module's 64 / 512 otherwise), re-printed as decimal digits so a
+               values-file number of a million is not "1e+06". */}}
+        {{- with (include "fortiaigate.failurePolicyPin" (dict "key" "fabric.maxStreams.perDevice" "value" ($f.maxStreams).perDevice "min" 1 "unset" "empty for the module's default, 64")) }}
+        - name: FABRIC_MAX_STREAMS_PER_DEVICE
+          value: {{ . | quote }}
+        {{- end }}
+        {{- with (include "fortiaigate.failurePolicyPin" (dict "key" "fabric.maxStreams.perPod" "value" ($f.maxStreams).perPod "min" 1 "unset" "empty for the module's default, 512")) }}
+        - name: FABRIC_MAX_STREAMS
+          value: {{ . | quote }}
+        {{- end }}
         {{- /* The rest, from fabric.env: a name set above in any mode is
                refused (fortiaigate.extraEnv, Mantis 1354184), those of the
-               values beside it (orgId, goMemLimit, inStream.*) even where
-               they are empty: the message names the value to set instead. */}}
+               values beside it (orgId, goMemLimit, inStream.*, maxStreams.*)
+               even where they are empty: the message names the value to set
+               instead. */}}
         {{- $owned := list "FORTIAIGATE_LOG_LEVEL" "FABRIC_LISTEN_ADDR" "FABRIC_TLS_CERT_FILE"
           "FABRIC_TLS_KEY_FILE" "FABRIC_MTLS_BIND_SERIAL" "FABRIC_ORG_ID" "FABRIC_LICENSE_URL"
           "FAIG_GUARDRAIL_ADDR" "FAIG_GUARDRAIL_TLS" "FAIG_GUARDRAIL_TLS_CA_FILE"
@@ -312,7 +324,8 @@ spec:
           "POSTGRES_PORT" "POSTGRES_SSL_ENABLED" "POSTGRES_SSL_CA_CERTS" "POSTGRES_SSL_VERIFY"
           "POSTGRES_SSL_CERTFILE" "POSTGRES_SSL_KEYFILE" "REDIS_SSL_ENABLED" "REDIS_SSL_CERTFILE"
           "REDIS_SSL_KEYFILE" "REDIS_SSL_CA_CERTS" "REDIS_SSL_VERIFY" "REDIS_HOST" "REDIS_PORT"
-          "REDIS_PASSWORD" "FABRIC_INSTREAM_WINDOW_CHARS" "FABRIC_INSTREAM_HOLDBACK_CHARS" }}
+          "REDIS_PASSWORD" "FABRIC_INSTREAM_WINDOW_CHARS" "FABRIC_INSTREAM_HOLDBACK_CHARS"
+          "FABRIC_MAX_STREAMS" "FABRIC_MAX_STREAMS_PER_DEVICE" }}
         {{- with (include "fortiaigate.extraEnv" (dict "env" $f.env "path" "fabric.env" "owned" $owned) | trim) }}
         {{- . | nindent 8 }}
         {{- end }}

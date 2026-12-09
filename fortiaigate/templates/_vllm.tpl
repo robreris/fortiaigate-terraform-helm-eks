@@ -51,7 +51,7 @@ fortiaigate.vllmModelLoader below both render it. The only other pin is
 .gitlab-ci.yml's triton_pull_and_pack; bump the two together.
 */}}
 {{- define "fortiaigate.modelsImage" -}}
-{{ .Values.fortiaigate.image.repository }}/faig-models:0.0.6-s1
+{{ .Values.fortiaigate.image.repository }}/faig-models:{{ ternary "0.0.7-s1" "0.0.6-s1" (eq .Values.fortiaigate.image.tag "V8.0.3-build6238") }}
 {{- end }}
 
 {{/* vLLM's OpenAI-compatible HTTP port (--port, Service vllm-server). */}}
@@ -359,9 +359,10 @@ guard is silent in the normal case.
     - --enable-log-requests
     - --enable-log-outputs
     {{- end }}
-    {{- /* The three engine knobs the chart tunes PER CARD: vllm.<knob> in
+    {{- /* The four engine knobs the chart tunes PER CARD: vllm.<knob> in
            values.yaml when set, else the fortiaigate.gpu.type profile
            (files/gpu-profiles.yaml; _helpers.tpl fortiaigate.gpuParamInt).
+           kvCacheDtype is text, so it uses fortiaigate.gpuParam.
            Each is SKIPPED when vllm.extraArgs already carries the flag, so
            the operator's spelling wins and a values file from before the
            knobs existed renders exactly the arguments it did — never the
@@ -380,6 +381,11 @@ guard is silent in the normal case.
     {{- if not (include "fortiaigate.vllmExtraArgHas" (dict "root" $root "flag" "--block-size")) }}
     {{- with include "fortiaigate.gpuParamInt" (dict "root" $root "section" "vllm" "key" "blockSize" "explicit" (index $vllmV "blockSize") "what" "vllm.blockSize" "min" 1) }}
     - --block-size={{ . }}
+    {{- end }}
+    {{- end }}
+    {{- if not (include "fortiaigate.vllmExtraArgHas" (dict "root" $root "flag" "--kv-cache-dtype")) }}
+    {{- with include "fortiaigate.gpuParam" (dict "root" $root "section" "vllm" "key" "kvCacheDtype" "explicit" (index $vllmV "kvCacheDtype") "what" "vllm.kvCacheDtype") }}
+    - --kv-cache-dtype={{ . }}
     {{- end }}
     {{- end }}
     {{- /* The prefix-cache hits of each request, in its usage

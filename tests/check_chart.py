@@ -6,8 +6,9 @@ import yaml
 
 CHART = Path(__file__).resolve().parents[1] / "fortiaigate"
 REPO = "example.com/fortiaigate-v803"
-INVENTORY = json.loads((CHART.parent / "docs/build0069-images.json").read_text())
-TAGS = {image["image"]: image["tag"] for image in INVENTORY["images"]}
+INVENTORY = json.loads((CHART.parent / "docs/build6238-images.json").read_text())
+TAGS = {image["image"]: image["tag"] for image in INVENTORY["images"]
+        if image["image"] not in {"postgresql", "redis"}}
 
 for mode in ("cpu", "shared", "dedicated", "device-disabled"):
     args = ["helm", "template", "fortiaigate", str(CHART), "--namespace", "fortiaigate"]
@@ -154,3 +155,54 @@ for mode in ("cpu", "shared", "dedicated", "device-disabled"):
     assert {"name": "postgres-tls", "mountPath": "/etc/internal-tls", "readOnly": True} in preflight["volumeMounts"]
     assert pod["volumes"][0]["secret"]["secretName"] == "internal-tls"
     print(f"{mode}: image, storage, GPU, ALB, Auth, managed devices and schema preflight renders passed")
+
+# Check dedicated database claims and image overrides used by fresh EKS installs.
+database_args = [
+    "helm", "template", "fortiaigate", str(CHART), "--namespace", "fortiaigate",
+    "--set", ",".join([
+        f"fortiaigate.image.repository={REPO}",
+        "tls.existingSecret=external-tls",
+        "tls.internalExistingSecret=internal-tls",
+        "postgresql.tls.certificatesSecret=internal-tls",
+        "redis.tls.existingSecret=internal-tls",
+        "vllm.gpuAttach=shared",
+    ]),
+]
+image_tags = {image["image"]: image["tag"] for image in INVENTORY["images"]}
+fortinet_overrides = [
+    "-f", str(CHART / "values-fortinet-databases.yaml"),
+    "--set", ",".join([
+        "postgresql.image.registry=example.com",
+        "postgresql.image.repository=fortiaigate-v803/postgresql",
+        "postgresql.primary.persistence.storageClass=efs-postgresql-sc",
+        "redis.image.registry=example.com",
+        "redis.image.repository=fortiaigate-v803/redis",
+        "redis.master.persistence.storageClass=efs-sc",
+    ]),
+]
+rendered = list(filter(None, yaml.safe_load_all(
+    subprocess.check_output(database_args + fortinet_overrides, text=True)
+)))
+statefulsets = {d["metadata"]["name"]: d for d in rendered if d["kind"] == "StatefulSet"}
+for name, image, volume, storage_class, owner in (
+    ("fortiaigate-postgresql", "postgresql", "fortinet-postgresql-data", "efs-postgresql-sc", 70),
+    ("fortiaigate-redis-master", "redis", "fortinet-redis-data", "efs-sc", 1001),
+):
+    db = statefulsets[name]
+    assert db["metadata"]["annotations"]["fortiaigate.com/database-profile"] == "fortinet", name
+    claim, = db["spec"]["volumeClaimTemplates"]
+    assert claim["metadata"]["name"] == volume, name
+    assert claim["spec"]["storageClassName"] == storage_class, name
+    pod = db["spec"]["template"]["spec"]
+    assert pod["securityContext"]["fsGroup"] == owner, name
+    assert pod["containers"][0]["image"] == f"{REPO}/{image}:{image_tags[image]}", name
+postgres = statefulsets["fortiaigate-postgresql"]["spec"]["template"]["spec"]["containers"][0]
+assert any("postgresql17-initialized" in arg for arg in postgres["args"])
+
+previous = list(filter(None, yaml.safe_load_all(subprocess.check_output(
+    database_args + ["--set", "fortiaigate.image.tag=V8.0.3-build0069"], text=True
+))))
+gpu = next(d for d in previous if d["kind"] == "Deployment" and d["metadata"]["name"] == "triton-vllm-server")
+assert any(c["image"] == f"{REPO}/faig-models:0.0.6-s1"
+           for c in gpu["spec"]["template"]["spec"]["initContainers"])
+print("Build 6238 Fortinet dedicated database claims and build 0069 model fallback passed")

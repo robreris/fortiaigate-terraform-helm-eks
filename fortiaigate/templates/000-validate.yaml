@@ -1,4 +1,10 @@
-{{/* Fail before deployment instead of rendering mixed-protocol routes. */}}
+{{/* Fail during template execution with the name of the invalid value. */}}
+{{- if or (eq .Values.fortiaigate.image.repository nil) (not (trim (toString .Values.fortiaigate.image.repository))) -}}
+{{- fail "Set fortiaigate.image.repository to the repository prefix of the FortiAIGate application images" -}}
+{{- end -}}
+{{- if or (eq .Values.fortiaigate.image.tag nil) (not (trim (toString .Values.fortiaigate.image.tag))) -}}
+{{- fail "Set fortiaigate.image.tag to the build tag of the FortiAIGate application images" -}}
+{{- end -}}
 {{- if not .Values.tls.enabled -}}
 {{- fail "The unified Ingress requires tls.enabled=true" -}}
 {{- end -}}

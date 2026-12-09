@@ -180,9 +180,10 @@
    {{ include "fortiaigate.gpuParamLine" (dict "root" . "label" "vllm.maxNumSeqs" "section" "vllm" "key" "maxNumSeqs" "explicit" (index $vllmV "maxNumSeqs")) }}
    {{ include "fortiaigate.gpuParamLine" (dict "root" . "label" "vllm.apiServerCount" "section" "vllm" "key" "apiServerCount" "explicit" (index $vllmV "apiServerCount")) }}
    {{ include "fortiaigate.gpuParamLine" (dict "root" . "label" "vllm.blockSize" "section" "vllm" "key" "blockSize" "explicit" (index $vllmV "blockSize")) }}
+   {{ include "fortiaigate.gpuParamLine" (dict "root" . "label" "vllm.kvCacheDtype" "section" "vllm" "key" "kvCacheDtype" "explicit" (index $vllmV "kvCacheDtype")) }}
    {{ include "fortiaigate.gpuParamLine" (dict "root" . "label" "vllm.resources.limits.cpu" "section" "vllm" "key" "cpuLimit" "explicit" (dig "resources" "limits" "cpu" "" $vllmV)) }}
    {{ include "fortiaigate.gpuParamLine" (dict "root" . "label" "vllm.resources.requests.cpu" "section" "vllm" "key" "cpuRequest" "explicit" (dig "resources" "requests" "cpu" "" $vllmV)) }}
-{{- range $f := list "--max-model-len" "--max-num-seqs" "--api-server-count" "--block-size" "--gpu-memory-utilization" }}
+{{- range $f := list "--max-model-len" "--max-num-seqs" "--api-server-count" "--block-size" "--kv-cache-dtype" "--gpu-memory-utilization" }}
 {{- if include "fortiaigate.vllmExtraArgHas" (dict "root" $ "flag" $f) }}
    vllm.extraArgs sets {{ $f }}, so that line above is not applied: the flag in extraArgs is what vLLM gets.
 {{- end }}

@@ -94,3 +94,27 @@ resource "kubernetes_storage_class" "efs" {
 
   depends_on = [aws_eks_addon.efs_csi, aws_efs_mount_target.fortiaigate]
 }
+
+# The Fortinet PostgreSQL container runs as UID/GID 70. EFS access points
+# enforce the provisioned identity, so give PostgreSQL its own StorageClass.
+resource "kubernetes_storage_class" "efs_postgresql" {
+  count = var.database_profile == "fortinet" ? 1 : 0
+
+  metadata {
+    name = "efs-postgresql-sc"
+  }
+
+  storage_provisioner = "efs.csi.aws.com"
+  reclaim_policy      = "Retain"
+  volume_binding_mode = "Immediate"
+
+  parameters = {
+    provisioningMode = "efs-ap"
+    fileSystemId     = aws_efs_file_system.fortiaigate.id
+    directoryPerms   = "700"
+    uid              = "70"
+    gid              = "70"
+  }
+
+  depends_on = [aws_eks_addon.efs_csi, aws_efs_mount_target.fortiaigate]
+}

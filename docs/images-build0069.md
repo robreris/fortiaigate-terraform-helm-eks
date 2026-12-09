@@ -24,7 +24,7 @@ For CPU-only deployments, prefix the command with `CPU_ONLY=1` to omit the three
 
 The script prints the destination registry and creates missing repositories under `fortiaigate-v803/<image>`. It verifies the config digest at each ECR tag, skips existing matches, and stops on a tag conflict. Rerun the same command to resume after a failed transfer.
 
-Set the printed prefix and the application tag in your deployment tfvars. For an existing release, follow the [upgrade steps](deployment-guide.md#upgrading-to-803-build-0069).
+Set the printed prefix and the application tag in your deployment tfvars. For an existing release, follow the [upgrade steps](deployment-guide.md#upgrading-an-existing-release).
 
 ```hcl
 image_repository = "123456789012.dkr.ecr.us-west-2.amazonaws.com/fortiaigate-v803"

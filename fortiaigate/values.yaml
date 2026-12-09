@@ -2,7 +2,7 @@
 # This is a YAML-formatted file.
 # Declare variables to be substituted into your templates.
 #
-# IMPORTANT: This chart uses Bitnami PostgreSQL and Redis charts as dependencies.
+# This chart defaults to the existing Bitnami database profile.
 # For advanced configuration options beyond what's shown here, refer to:
 # - PostgreSQL: https://github.com/bitnami/charts/tree/main/bitnami/postgresql#parameters
 # - Redis: https://github.com/bitnami/charts/tree/main/bitnami/redis#parameters
@@ -28,9 +28,9 @@ fortiaigate:
     # Specify your container registry address and image tag.
     # Example:
     # repository: 192.168.0.1:5000
-    # tag: V8.0.3-build0069
+    # tag: V8.0.3-build6238
     repository: ""
-    tag: "V8.0.3-build0069"
+    tag: "V8.0.3-build6238"
     pullPolicy: IfNotPresent
     pullSecrets: []
 
@@ -129,6 +129,54 @@ fortiaigate:
     retryTimes: ""        # empty = not pinned; 0 is a legal pin (one attempt)
     failThreshold: ""     # empty = not pinned; >= 1
     cooldownMinutes: ""   # empty = not pinned; >= 1
+
+  # A turn of a conversation's history that FortiAIGate blocked (Mantis
+  # 1362265). A request the guardrail blocks is answered with the Custom
+  # Block Message as an ordinary assistant turn, and the client sends that
+  # turn back, with the blocked request's content before it, in every later
+  # request of the conversation, where the guardrail judges the history
+  # again. Read by BOTH llm-gateway (its requests and the Batch API's) and
+  # plugin-adapter, as FAIG_BLOCKED_HISTORY. It acts only on a turn a Block
+  # action stopped, and only in the history a request carries to the model:
+  # the request's new turn is judged as always, and a redacted or alerted
+  # turn is judged as before.
+  #
+  #   replace  (the default) before the input scan, what the blocked request
+  #            added becomes a fixed marker: the person's message
+  #            "[Removed by FortiAIGate: this request was blocked.]", a
+  #            tool's output in an agent's loop "[Tool output removed by
+  #            FortiAIGate: this request was blocked.]". Roles and tool call
+  #            ids stay, so the request stays valid; the model sees that a
+  #            message was removed, and the conversation goes on.
+  #   strip    before the input scan, the whole turn is removed: the
+  #            person's message that began it, the agent's calls and their
+  #            outputs, and the block message. The model sees nothing of it.
+  #            A turn of another shape (a system message inside it, a
+  #            history that begins inside the agent's loop) is replaced
+  #            instead: removing part of it would leave a call without its
+  #            output, which a provider refuses.
+  #   keep     as 8.0.2: the turn stays as it is and the history is judged
+  #            again, so the blocked content is blocked again on every later
+  #            request, and the person has to start a new conversation.
+  #
+  # In every mode the blocked content never reaches the model; the person's
+  # client keeps its own copy of the conversation as it was. A blocked turn
+  # is known by the block message after it: llm-gateway answers a blocked
+  # request with the Custom Block Message followed by
+  # " (detected in the request)", and a blocked answer with
+  # " (detected in the response)" (the person sees the suffix too). Only a
+  # request block counts: after a response block the request before it had
+  # passed and stays. A turn blocked before this release (no suffix) or before
+  # the Custom Block Message last changed is judged as under keep. In
+  # plugin-adapter (the Claude Code plugin, which drops a blocked prompt
+  # before it enters the conversation) the blocked turn is a tool call the
+  # plugin refused: replace judges the call's name with "[Arguments removed by
+  # FortiAIGate: this call was blocked.]" in place of its arguments, strip
+  # leaves the whole turn the call is in out of the judged history; Claude's
+  # own history is not changed. Empty = replace; another word fails the
+  # render, naming it. Docker Compose: FAIG_BLOCKED_HISTORY in the
+  # deployment's .env.
+  blockedHistory: replace
 
 # API Service Configuration
 api:
@@ -281,8 +329,6 @@ llmGateway:
       keyUnusedFiles: ""
       # Total bytes of those unused input files [240MiB].
       keyUnusedBytes: ""
-      # Retry window for a typed charge refusal [24h].
-      chargeRefusalLimit: ""
       # One line [10MiB]; not more than the guardrail's maximum request size.
       maxLineBytes: ""
       # All the temporary batch data of the deployment, on the database
@@ -553,6 +599,8 @@ guardrail:
     #   POLICYGUARD_CONSTRAIN_OUTPUT: "false"   # force the answer into the verdict grammar
     #   POLICYGUARD_STRICTNESS: "medium"        # 1-5, or lowest|low|medium|high|highest
     #   POLICYGUARD_VLLM_TIMEOUT_SECONDS: "60"  # per model call
+    #   POLICYGUARD_VLLM_IDLE_CONN_SECONDS: "4" # how long an idle connection to vLLM is kept; keep it below vLLM's own 5 s
+    #   POLICYGUARD_VLLM_CONNECT_TIMEOUT_SECONDS: "2" # how long a call may take to connect to vLLM; unreachable = POLICY fails closed (503) at once; keep it below a FortiGate's 5 s scan_timeout
     #   POLICYGUARD_CHUNK_TOKENS: ""            # cap on the text per model call, in tokens; unset = all the context the rules leave
     #   POLICYGUARD_CHUNK_OVERLAP_TOKENS: ""    # tokens consecutive windows share; unset = a quarter of the window
     #   POLICYGUARD_TOKENIZER_FILE: ""          # unset = the policyGuard tokenizer in the image; "none" = estimate instead
@@ -825,6 +873,8 @@ vllm:
   # --block-size: tokens per KV-cache block. Empty = the engine's own default
   # (16), right for the RTX PRO 6000; 128 on b200.
   blockSize: ""
+  # --kv-cache-dtype: "fp8", or "auto" = the model's own dtype (BF16).
+  kvCacheDtype: "auto"  # Retain the existing EKS cache dtype unless explicitly changed.
   # --enable-prompt-tokens-details: vLLM reports in each answer the prompt
   # tokens it took from its prefix cache; policy-guard takes the detector's
   # rules and the template out and the scan's usage report gives the rest as
@@ -917,6 +967,9 @@ vllm:
       memory: 24Gi  # startup memory peaks at ~22Gi under current settings.
 
 license_manager:
+  # FortiGuard licensing environment. Omit, leave empty, or set prod for production.
+  # Set this in the QA deployment's values file to use the FortiGuard Dev service.
+  # fdsEnv: dev
   # Two replicas. One is elected leader and does the write side — FortiGuard
   # polling, GPU metering, publishing the licence snapshot; both answer reads,
   # so a failover is invisible to callers. Anti-affinity is preferred rather
@@ -1044,6 +1097,23 @@ fabric:
     windowChars: ""
     holdbackChars: ""
 
+  # The open /scan2 streams (prompts and answers that FortiGates send in
+  # chunks), on each pod: past either limit, a chunk that opens one more gets
+  # 429 TOO_MANY_OPEN_SCANS, and the FortiGate sends it again later.
+  #   perDevice  the open streams of one FortiGate (FABRIC_MAX_STREAMS_PER_DEVICE).
+  #              Empty = 64.
+  #   perPod     the open streams of all FortiGates together
+  #              (FABRIC_MAX_STREAMS). Empty = 512. It also sizes the text all
+  #              the streams keep: perPod x 32,768 characters (429
+  #              SERVICE_BUSY past it), so raise resources.limits.memory with
+  #              it: at start the pod logs a warning when its streams could
+  #              outgrow the Go memory limit.
+  # Whole numbers, 1 or more. A perDevice above perPod is allowed: perPod still
+  # holds. Beside `env`, not inside it: `env` refuses these names.
+  maxStreams:
+    perDevice: ""
+    perPod: ""
+
   # A /scan2 stream holds up to 4 characters a token of the Maximum scan size
   # (Settings › System Settings): past about 32768 tokens, raise
   # limits.memory too.
@@ -1076,7 +1146,8 @@ actionGuard:
   # rollback; the LLM gateway's scans are in the 8.0.2 format under either);
   # the rest with their defaults in action-guard/internal/config/config.go.
   # An unknown (misspelled) key is ignored silently.
-  env: {}
+  env:
+    APPROVAL_TIMEOUT_SECONDS: "600"
 
   resources:
     limits:
@@ -1109,7 +1180,8 @@ mcpGateway:
   # template sets itself (the bundled Auth's included) is refused: helm
   # stops and names it. Bump MCP_SCAN_MODEL_REVISION with each policyGuard
   # model release, so auto-scans run again.
-  env: {}
+  env:
+    ACTION_GUARD_REQUEST_TIMEOUT_SECONDS: "660"
 
   resources:
     limits:

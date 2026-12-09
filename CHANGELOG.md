@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- Add FortiAIGate 8.0.3 dev build 6238 Helm and Terraform support, its [ECR staging guide](docs/images-build6238.md), and an optional Fortinet database profile for new releases. Default Terraform, Helm, and ECR staging to build 6238. Keep Bitnami as the database default for existing releases.
+- Port build 6238 model carrier selection, blocked-history controls, Auth startup probe, Fabric stream limits, action-approval settings, and FortiGuard environment selection.
+
 - Verified FortiAIGate 8.0.3 build 0069 image inventory and [ECR staging instructions](docs/images-build0069.md).
 
 - Add the build 6220 image inventory and [ECR staging instructions](docs/images-build6220.md), including CPU-only staging.

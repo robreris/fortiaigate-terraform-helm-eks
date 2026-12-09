@@ -4,16 +4,37 @@ SPDX-License-Identifier: APACHE-2.0
 */}}
 
 {{- $customUser := include "postgresql.v1.username" . }}
+{{- $fortinet := .Values.useFortinetImage | default false }}
+{{- if $fortinet }}
+{{- if or (ne .Values.architecture "standalone") .Values.primary.standby.enabled .Values.ldap.enabled .Values.passwordUpdateJob.enabled }}
+{{- fail "The Fortinet PostgreSQL image profile supports standalone PostgreSQL without LDAP or password-update jobs." }}
+{{- end }}
+{{- if or (not .Values.auth.enablePostgresUser) (not $customUser) (eq $customUser "postgres") (not (include "postgresql.v1.database" .)) }}
+{{- fail "The FortiAIGate PostgreSQL profile requires a separate application login, database and postgres administrator Secret." }}
+{{- end }}
+{{- if or (not .Values.primary.persistence.enabled) .Values.primary.persistence.existingClaim (ne .Values.postgresqlDataDir (printf "%s/pgdata" .Values.primary.persistence.mountPath)) }}
+{{- fail "The Fortinet PostgreSQL image profile requires a dedicated PostgreSQL claim and PGDATA at <mountPath>/pgdata." }}
+{{- end }}
+{{- if or .Values.primary.command .Values.primary.args (not .Values.primary.pgHbaConfiguration) .Values.primary.configuration .Values.primary.extendedConfiguration .Values.primary.existingConfigmap .Values.primary.existingExtendedConfigmap .Values.primary.initdb.scripts .Values.primary.initdb.scriptsConfigMap .Values.primary.initdb.scriptsSecret .Values.primary.preInitDb.scripts .Values.primary.preInitDb.scriptsConfigMap .Values.primary.preInitDb.scriptsSecret .Values.primary.initdb.user .Values.primary.initdb.password .Values.primary.initdb.args .Values.primary.initdb.postgresqlWalDir }}
+{{- fail "The Fortinet PostgreSQL image profile requires pgHbaConfiguration and manages PostgreSQL startup and initialization." }}
+{{- end }}
+{{- end }}
+{{- $postgresName := include "postgresql.v1.primary.fullname" . }}
+{{- $profile := ternary "fortinet" "legacy" $fortinet }}
+{{- include "fortiaigate.checkDatabaseProfile" (dict "context" . "name" $postgresName "profile" $profile "volume" .Values.primary.persistence.volumeName) }}
 apiVersion: {{ include "common.capabilities.statefulset.apiVersion" . }}
 kind: StatefulSet
 metadata:
-  name: {{ include "postgresql.v1.primary.fullname" . }}
+  name: {{ $postgresName }}
   namespace: {{ include "common.names.namespace" . | quote }}
   {{- $labels := include "common.tplvalues.merge" ( dict "values" ( list .Values.primary.labels .Values.commonLabels ) "context" . ) }}
   labels: {{- include "common.labels.standard" ( dict "customLabels" $labels "context" $ ) | nindent 4 }}
     app.kubernetes.io/component: primary
-  {{- if or .Values.commonAnnotations .Values.primary.annotations }}
-  {{- $annotations := include "common.tplvalues.merge" ( dict "values" ( list .Values.primary.annotations .Values.commonAnnotations ) "context" . ) }}
+  {{- if or $fortinet .Values.commonAnnotations .Values.primary.annotations }}
+  {{- $annotations := include "common.tplvalues.merge" ( dict "values" ( list .Values.primary.annotations .Values.commonAnnotations ) "context" . ) | fromYaml }}
+  {{- if $fortinet }}
+  {{- $_ := set $annotations "fortiaigate.com/database-profile" $profile }}
+  {{- end }}
   annotations: {{- include "common.tplvalues.render" ( dict "value" $annotations "context" $) | nindent 4 }}
   {{- end }}
 spec:
@@ -88,12 +109,12 @@ spec:
       {{- end }}
       hostNetwork: {{ .Values.primary.hostNetwork }}
       hostIPC: {{ .Values.primary.hostIPC }}
-      {{- if or (and .Values.tls.enabled (not .Values.volumePermissions.enabled)) (and .Values.volumePermissions.enabled (or .Values.primary.persistence.enabled .Values.shmVolume.enabled)) .Values.primary.initContainers }}
+      {{- if or (and .Values.tls.enabled (or $fortinet (not .Values.volumePermissions.enabled))) (and (not $fortinet) .Values.volumePermissions.enabled (or .Values.primary.persistence.enabled .Values.shmVolume.enabled)) .Values.primary.initContainers }}
       initContainers:
-        {{- if and .Values.tls.enabled (not .Values.volumePermissions.enabled) }}
+        {{- if and .Values.tls.enabled (or $fortinet (not .Values.volumePermissions.enabled)) }}
         - name: copy-certs
-          image: {{ include "postgresql.v1.volumePermissions.image" . }}
-          imagePullPolicy: {{ .Values.volumePermissions.image.pullPolicy | quote }}
+          image: {{ include (ternary "postgresql.v1.image" "postgresql.v1.volumePermissions.image" $fortinet) . }}
+          imagePullPolicy: {{ ternary .Values.image.pullPolicy .Values.volumePermissions.image.pullPolicy $fortinet | quote }}
           {{- if .Values.primary.resources }}
           resources: {{- toYaml .Values.primary.resources | nindent 12 }}
           {{- else if ne .Values.primary.resourcesPreset "none" }}
@@ -117,7 +138,7 @@ spec:
               mountPath: /tmp/certs
             - name: postgresql-certificates
               mountPath: /opt/bitnami/postgresql/certs
-        {{- else if and .Values.volumePermissions.enabled (or .Values.primary.persistence.enabled .Values.shmVolume.enabled) }}
+        {{- else if and (not $fortinet) .Values.volumePermissions.enabled (or .Values.primary.persistence.enabled .Values.shmVolume.enabled) }}
         - name: init-chmod-data
           image: {{ include "postgresql.v1.volumePermissions.image" . }}
           imagePullPolicy: {{ .Values.volumePermissions.image.pullPolicy | quote }}
@@ -195,15 +216,25 @@ spec:
           {{- end }}
           {{- if .Values.diagnosticMode.enabled }}
           command: {{- include "common.tplvalues.render" (dict "value" .Values.diagnosticMode.command "context" $) | nindent 12 }}
+          {{- else if $fortinet }}
+          command: ["/bin/sh", "-ec"]
           {{- else if .Values.primary.command }}
           command: {{- include "common.tplvalues.render" (dict "value" .Values.primary.command "context" $) | nindent 12 }}
           {{- end }}
           {{- if .Values.diagnosticMode.enabled }}
           args: {{- include "common.tplvalues.render" (dict "value" .Values.diagnosticMode.args "context" $) | nindent 12 }}
+          {{- else if $fortinet }}
+          args:
+            - |-
+              {{- .Files.Get "files/fortinet/start.sh" | nindent 14 }}
           {{- else if .Values.primary.args }}
           args: {{- include "common.tplvalues.render" (dict "value" .Values.primary.args "context" $) | nindent 12 }}
           {{- end }}
           env:
+            {{- if $fortinet }}
+            - name: FAIG_PG_UPGRADE
+              value: {{ ternary "yes" "no" .Release.IsUpgrade | quote }}
+            {{- end }}
             - name: BITNAMI_DEBUG
               value: {{ ternary "true" "false" (or .Values.image.debug .Values.diagnosticMode.enabled) | quote }}
             - name: POSTGRESQL_PORT_NUMBER
@@ -464,12 +495,18 @@ spec:
             - name: empty-dir
               mountPath: /tmp
               subPath: tmp-dir
+            {{- if $fortinet }}
+            - name: empty-dir
+              mountPath: /run/postgresql
+              subPath: pg-socket
+            {{- else }}
             - name: empty-dir
               mountPath: /opt/bitnami/postgresql/conf
               subPath: app-conf-dir
             - name: empty-dir
               mountPath: /opt/bitnami/postgresql/tmp
               subPath: app-tmp-dir
+            {{- end }}
             {{- if or .Values.primary.preInitDb.scriptsConfigMap .Values.primary.preInitDb.scripts }}
             - name: custom-preinit-scripts
               mountPath: /docker-entrypoint-preinitdb.d/
@@ -510,7 +547,7 @@ spec:
               {{- end }}
             {{- if or .Values.primary.configuration .Values.primary.pgHbaConfiguration .Values.primary.existingConfigmap }}
             - name: postgresql-config
-              mountPath: {{ .Values.primary.persistence.mountPath }}/conf
+              mountPath: {{ ternary "/etc/fortiaigate/postgresql" (printf "%s/conf" .Values.primary.persistence.mountPath) $fortinet }}
             {{- end }}
             {{- if .Values.primary.extraVolumeMounts }}
             {{- include "common.tplvalues.render" (dict "value" .Values.primary.extraVolumeMounts "context" $) | nindent 12 }}

@@ -93,6 +93,7 @@ for annotation, value, expected_error in (
     ("ssl-policy", "ELBSecurityPolicy-2016-08", "requires an ALB TLS 1.3 security policy"),
 ):
     override = {
+        "fortiaigate": {"image": {"repository": "example.com/fortiaigate-v803"}},
         "tls": {"existingSecret": "web-tls"},
         "ingress": {"className": "alb", "annotations": {
             f"alb.ingress.kubernetes.io/{annotation}": value,

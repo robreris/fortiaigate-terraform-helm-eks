@@ -12,7 +12,7 @@ AWS
 ├── EKS cluster
 │   ├── App node group      — API, WebUI, LLM gateway, Guardrail, PostgreSQL, Redis, LogD
 │   └── GPU node group      — Triton + vLLM inference (optional, g6e.2xlarge)
-└── EFS filesystem          — shared ReadWriteMany PVC for all services
+└── EFS filesystem          — shared application PVC and optional dedicated database PVCs
 ```
 
 | Service | Role |
@@ -24,12 +24,17 @@ AWS
 | Guardrail | Dispatcher, DLP scanner, and policy guard |
 | License Manager | Deployment with two replicas and leader election |
 | LogD | Log aggregation daemon |
-| PostgreSQL | Bitnami subchart |
-| Redis | Bitnami subchart |
+| PostgreSQL and Redis | Bundled subcharts with the Bitnami profile or optional Fortinet images on new build 6238 releases |
 
 ## EKS version support
 
-The configured default is Kubernetes `1.31`. As of October 27, 2026, it is in EKS extended support: standard support ended November 26, 2025, and extended support ends November 26, 2026. Check the [AWS support calendar](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html) before a new deployment and set `cluster_version` in tfvars to your validated target version. This branch has not established compatibility with newer versions; validate chart, add-on, node AMI, and GPU runtime compatibility before upgrading.
+The module retains its Kubernetes `1.31` default for existing configurations.
+AWS ended extended support for `1.31` on November 26, 2026. For a new cluster,
+use `aws eks describe-cluster-versions` and the [AWS support calendar](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html)
+to choose a supported version and set `cluster_version` in tfvars before the
+first plan. Validate the chart, add-ons, node AMI, and GPU runtime for that
+version. For an existing cluster, check the live version and review any proposed
+control plane or node group upgrade separately from the application release.
 
 ## Two-step bootstrap (first deploy)
 
@@ -41,12 +46,41 @@ If stage 1 fails or nodes are not Ready, fix it before stage 2. If VPC creation 
 
 Subsequent configuration changes normally use a full `terraform plan` and `terraform apply` with the same variable file. Targeting is reserved for this bootstrap and the [staged teardown](teardown.md). A healthy EKS bootstrap does not establish application readiness or validate the full teardown; verify each stage separately.
 
-## Upgrading to 8.0.3 build 0069
+## Deploying build 6238
+
+[Stage the complete build 6238 image set](images-build6238.md). For a new
+release, follow the README quickstart and set:
+
+```hcl
+image_tag        = "V8.0.3-build6238"
+database_profile = "fortinet"
+```
+
+The Fortinet profile creates separate claims for PostgreSQL and Redis using
+the existing EFS filesystem. PostgreSQL uses a dedicated access-point storage
+class with UID/GID 70. Redis uses a dedicated claim on `efs-sc`. For a new
+release using the Bitnami images, leave `database_profile = "bitnami"` and
+follow the [Bitnami image instructions](images.md#database-images).
+
+For an existing Bitnami release, keep `database_profile = "bitnami"` and follow
+the upgrade steps below. The chart rejects changing the database profile of a
+live StatefulSet. Plan any move to Fortinet databases as a separate migration
+into a fresh release with new claims and a validated backup/restore procedure.
+
+Build 6238 selects model carrier `0.0.7-s1`. The chart also exposes
+`fortiaigate.blockedHistory`, `fabric.maxStreams`, `vllm.kvCacheDtype`, and
+`license_manager.fdsEnv` in [chart values](../fortiaigate/values.yaml).
+If you previously set `license_manager.fdsHost` or
+`llmGateway.env.batch.chargeRefusalLimit`, remove those overrides for build
+6238. On EKS the vLLM cache dtype defaults to `auto`. Set `fp8` after
+validating the selected GPU and workload.
+
+## Upgrading an existing release
 
 Use `v803` and keep the existing release name, namespace, and state backend. The `main` branch deploys 8.0.2 build 0055.
 
 1. Back up PostgreSQL, Redis, EFS, Helm values, and the application Secrets, especially the master key, internal token, and Auth identity. Rehearse the upgrade against a restored copy before upgrading a production release.
-2. [Stage build 0069 images](images-build0069.md) and set `image_tag = "V8.0.3-build0069"` and `image_repository` to your ECR prefix ending in `/fortiaigate-v803`. For either ALB exposure mode, set the same-region ACM ARN for `ingress_host` and allow the chart's TLS 1.3 listener policy. Update prior HTTP-only listener overrides. [Ingress and TLS](ingress-and-tls.md)
+2. Stage the [build 0069 images](images-build0069.md) or the [build 6238 images](images-build6238.md). Set `image_tag` to the staged application tag and `image_repository` to your ECR prefix ending in `/fortiaigate-v803`. Preserve the database profile already in use. For either ALB exposure mode, set the same-region ACM ARN for `ingress_host` and allow the chart's TLS 1.3 listener policy. Update prior HTTP-only listener overrides. [Ingress and TLS](ingress-and-tls.md)
 3. Review `extra_values_files` against the [chart values](../fortiaigate/values.yaml). If you previously enabled `inferenceHooks`, remove that override and account for the retired endpoint in any integration using it. Build 6220 also retires the MCP stdio runner. Provider timeouts and TLS verification, MCP server TLS verification, and guardrail scan limits are now set in the console. Auth is always deployed.
 4. Run a full `terraform plan` with the same tfvars and confirm that the VPC, EKS, node groups, EFS, and Kubernetes TLS Secret names are retained. Expect application and PostgreSQL rollouts. A first upgrade from 8.0.2 can also reissue the internal certificate to cover new service names.
 5. Apply after reviewing the plan. The Helm pre-upgrade job checks PostgreSQL before Helm changes release workloads. If it fails, check `kubectl -n <namespace> logs job/fortiaigate-schema-preflight`. If it reports a required schema bridge, obtain the supported migration procedure from Fortinet before retrying.
@@ -98,7 +132,7 @@ gpu_tuning = {
 }
 ```
 
-`gpu_tuning` also supports `triton_dlp_instances_per_gpu`, `triton_dlp_max_batch_size`, `vllm_api_server_count`, `vllm_gpu_memory_utilization`, and `vllm_max_model_len`. Memory quantities must use positive whole `Mi` or `Gi` units. When changing context length, review the policy scanner's chunk/rule lengths together with it, as described in the chart values. `extra_values_files` remains optional for advanced chart settings. Merge precedence is profile defaults → extra values files → explicit `gpu_tuning` fields → mandatory placement/ingress/TLS → Helm `set` values.
+`gpu_tuning` also supports `triton_dlp_instances_per_gpu`, `triton_dlp_max_batch_size`, `vllm_api_server_count`, `vllm_gpu_memory_utilization`, and `vllm_max_model_len`. Memory quantities must use positive whole `Mi` or `Gi` units. When changing context length, review the policy scanner's chunk/rule lengths together with it, as described in the chart values. `extra_values_files` remains optional for advanced chart settings. Merge precedence is profile defaults → extra values files → explicit `gpu_tuning` fields → mandatory placement/database/ingress/TLS → Helm `set` values.
 
 If you used the earlier `values-g5.yaml`, remove its entry from `extra_values_files` and set `gpu_tuning_profile = "auto"`. Keep any unrelated files. The old overlay's 6 GiB Triton limit caused startup OOM kills; the reference settings restore its 25 GiB limit.
 

@@ -115,8 +115,9 @@ spec:
           # /plugin -> the plugin adapter, in both modes. Passed through
           # unchanged: the adapter serves /plugin/claude/v1/scan and
           # /plugin/health/* itself, so no rewrite and no second Ingress.
-          # Managed, its Service listener serves the two health paths alone
-          # (the scans are on the pod's loopback), always over HTTPS: the
+          # Managed, its Service listener serves the two health paths and
+          # the AgentSuite SDK's /plugin/sdk/v1/* alone (the plugin's scans
+          # are on the pod's loopback), always over HTTPS: the
           # route needs tls.enabled, which makes this Ingress speak HTTPS to
           # its backends.
           - path: /plugin

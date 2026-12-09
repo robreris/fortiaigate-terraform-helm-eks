@@ -144,7 +144,6 @@ spec:
           "maxOpenPerUser" "FAIG_BATCH_MAX_OPEN_PER_USER"
           "keyUnusedFiles" "FAIG_BATCH_KEY_UNUSED_FILES"
           "keyUnusedBytes" "FAIG_BATCH_KEY_UNUSED_BYTES"
-          "chargeRefusalLimit" "FAIG_BATCH_CHARGE_REFUSAL_LIMIT"
         }}
         {{- $v := index $batch $key }}
         {{- if kindIs "float64" $v }}
@@ -178,6 +177,12 @@ spec:
         # before the key keeps the gateway's default (refuse).
         - name: FAIG_REFUSE_INVALID_UTF8
           value: {{ $refuseUtf8 | toString | quote }}
+        {{- end }}
+        # A turn of a request's history that FortiAIGate blocked: replaced,
+        # stripped or judged again (fortiaigate.blockedHistory, Mantis
+        # 1362265). One helper feeds this pod and plugin-adapter.
+        {{- with (include "fortiaigate.blockedHistoryEnv" . | trim) }}
+        {{- . | nindent 8 }}
         {{- end }}
         # Master key decrypting provider credentials at the egress point
         # (go-common/secret). Same resolution as api/guardrail — see

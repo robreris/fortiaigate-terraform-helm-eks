@@ -13,6 +13,36 @@ metadata:
   annotations: {{- include "common.tplvalues.render" ( dict "value" .Values.commonAnnotations "context" $ ) | nindent 4 }}
   {{- end }}
 data:
+  {{- if .Values.useFortinetImage }}
+  ping_local.sh: |-
+    #!/bin/sh
+    set -eu
+    mode=$1
+    if [ -n "${REDIS_PASSWORD_FILE:-}" ]; then
+        REDISCLI_AUTH=$(cat "$REDIS_PASSWORD_FILE")
+        export REDISCLI_AUTH
+    elif [ -n "${REDIS_PASSWORD:-}" ]; then
+        export REDISCLI_AUTH="$REDIS_PASSWORD"
+    fi
+    set -- redis-cli -e -h localhost
+    if [ "$REDIS_TLS_ENABLED" = yes ]; then
+        set -- "$@" --tls -p "$REDIS_TLS_PORT"
+        if [ -n "${REDIS_TLS_CA_FILE:-}" ]; then
+            set -- "$@" --cacert "$REDIS_TLS_CA_FILE"
+        fi
+        if [ "$REDIS_TLS_AUTH_CLIENTS" = yes ]; then
+            set -- "$@" --cert "$REDIS_TLS_CERT_FILE" --key "$REDIS_TLS_KEY_FILE"
+        fi
+    else
+        set -- "$@" -p "$REDIS_PORT"
+    fi
+    # Replace the shell so the Kubernetes probe deadline applies to redis-cli.
+    if [ "$mode" = liveness ]; then
+        # Redis accepts CLIENT ID while it loads persisted data.
+        exec "$@" client id
+    fi
+    exec "$@" ping
+  {{- end }}
   ping_readiness_local.sh: |-
     #!/bin/bash
 

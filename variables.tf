@@ -125,10 +125,21 @@ variable "image_repository" {
   }
 }
 
-variable "image_tag" {
-  description = "Image tag for all FortiAIGate service images"
+variable "database_profile" {
+  description = "Bundled database profile. Keep bitnami for existing releases. Use fortinet with build 6238 on a fresh release with new claims."
   type        = string
-  default     = "V8.0.3-build0069"
+  default     = "bitnami"
+
+  validation {
+    condition     = contains(["bitnami", "fortinet"], var.database_profile)
+    error_message = "database_profile must be bitnami or fortinet."
+  }
+}
+
+variable "image_tag" {
+  description = "Application image tag. Build 6238 selects its matching model carrier"
+  type        = string
+  default     = "V8.0.3-build6238"
 }
 
 variable "namespace" {

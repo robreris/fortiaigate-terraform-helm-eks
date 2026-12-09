@@ -51,6 +51,7 @@
 #   vllm.blockSize              --block-size; "" = the engine's own default (vllm.blockSize)
 #   vllm.gpuMemoryUtilization   --gpu-memory-utilization; "" = by attach mode,
 #                               0.85 on a card of its own, 0.80 shared with Triton
+#   vllm.kvCacheDtype           --kv-cache-dtype: "fp8", or "auto" = the model's own dtype (BF16)
 #   vllm.cpuLimit               vllm.resources.limits.cpu
 #   vllm.cpuRequest             vllm.resources.requests.cpu
 #   guardrail.dlpQueueChars     GUARDRAIL_DLP_QUEUE_CHARS    (guardrail.guardrail.env)
@@ -65,7 +66,7 @@
 # `default` IS the RTX PRO 6000 tuning, the card the product is qualified on;
 # it is also what any card not listed here gets.
 default:
-  description: "The NVIDIA RTX PRO 6000 Blackwell (96 GB) tuning, measured with vLLM sharing the card: 3 DLP instances batching up to 16 windows, 2 vLLM API servers, a 128K-token context. Also what any card not listed gets."
+  description: "The NVIDIA RTX PRO 6000 Blackwell (96 GB) tuning, measured with vLLM sharing the card: 3 DLP instances batching up to 16 windows, 2 vLLM API servers, a 128K-token context, an FP8 KV cache. Also what any card not listed gets."
   triton:
     dlpInstancesPerGpu: 3
     dlpMaxBatchSize: 16
@@ -75,11 +76,13 @@ default:
     # text is judged in one window wherever it fits beside the rules. A
     # 128K-token request takes ~3.5 GiB of KV cache; the RTX PRO 6000 has
     # ~59 GiB beside Triton (~17 such requests at once), the B200 more.
+    # With the FP8 KV cache (kvCacheDtype), half: ~1.75 GiB, ~34 at once.
     maxModelLen: 131072
     maxNumSeqs: 512
     apiServerCount: 2
     blockSize: ""
     gpuMemoryUtilization: ""
+    kvCacheDtype: fp8
     cpuLimit: 4000m
     cpuRequest: 3000m
   guardrail:
