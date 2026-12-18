@@ -74,6 +74,8 @@ terraform output alb_dns_name
 
 Large model images take time to download and initialize; the application Helm timeout is 20 minutes. Point your ingress hostname at the ALB using your DNS provider ([Route 53 example](docs/route53-setup.md)), then open `https://<ingress_host>/ui` and upload the deployment license. Check that the Auth identity provisioning Job completed and verify WebUI sign-in. On GPU deployments, verify a policy-enforced LLM request with DLP and POLICY detectors.
 
+For [interim build 0075](docs/deployment-guide.md#interim-build-0075), stage model carrier 0.1.0-s1. Fresh installations can use Fortinet databases. Keep the existing database profile on upgrades.
+
 For later updates, use a normal full plan/apply with the same tfvars; skip the cluster bootstrap. Read the [upgrade guide](docs/deployment-guide.md#upgrading-an-existing-release) before changing an existing installation.
 
 ## Teardown

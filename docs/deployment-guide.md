@@ -24,7 +24,7 @@ AWS
 | Guardrail | Dispatcher, DLP scanner, and policy guard |
 | License Manager | Deployment with two replicas and leader election |
 | LogD | Log aggregation daemon |
-| PostgreSQL and Redis | Bundled subcharts with the Bitnami profile or optional Fortinet images on new build 6238 releases |
+| PostgreSQL and Redis | Bundled subcharts with the Bitnami profile or optional Fortinet images on fresh installations of builds 6238 and 0075 |
 
 ## EKS version support
 
@@ -33,8 +33,14 @@ AWS ended extended support for `1.31` on November 26, 2026. For a new cluster,
 use `aws eks describe-cluster-versions` and the [AWS support calendar](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html)
 to choose a supported version and set `cluster_version` in tfvars before the
 first plan. Validate the chart, add-ons, node AMI, and GPU runtime for that
-version. For an existing cluster, check the live version and review any proposed
-control plane or node group upgrade separately from the application release.
+version. Choose `app_node_ami_type = "AL2023_x86_64_STANDARD"` for a new x86-64
+application node group. The GPU group defaults to `AL2023_x86_64_NVIDIA`.
+Changing the AMI type of an existing managed node group can replace it.
+
+For an existing cluster, check the live version and upgrade through one minor
+version at a time. Bring managed node groups up to the control plane version
+before moving to the next minor and review add-on compatibility at each step.
+[AWS upgrade procedure](https://docs.aws.amazon.com/eks/latest/userguide/update-cluster.html)
 
 ## Two-step bootstrap (first deploy)
 
@@ -74,6 +80,39 @@ If you previously set `license_manager.fdsHost` or
 `llmGateway.env.batch.chargeRefusalLimit`, remove those overrides for build
 6238. On EKS the vLLM cache dtype defaults to `auto`. Set `fp8` after
 validating the selected GPU and workload.
+
+## Interim build 0075
+
+For a fresh installation, stage the application images, `faig-models:0.1.0-s1`,
+`postgresql:V8.0.3-build0075-amd64` and `redis:V8.0.3-build0075-amd64` under
+the same ECR prefix. Set `image_tag = "V8.0.3-build0075"` and
+`database_profile = "fortinet"`. Terraform overrides the 6238 chart defaults.
+Both database pods use UID/GID 1001 and separate new claims on `efs-sc`.
+Keep the Terraform-managed internal TLS secret and GPU placement settings.
+Do not reuse build 6238 PostgreSQL claims or change profiles in place.
+
+For an existing 8.0.3 Bitnami release, stage the 0075 application images and `faig-models:0.1.0-s1` separately. The bundled push script does not accept 0075. Set `image_tag = "V8.0.3-build0075"` and retain `database_profile = "bitnami"`. This build omits Client Security and the managed-device route even if previously enabled.
+
+To stage Fabric internally, publish the matching `fabric` image and include a YAML file in `extra_values_files` with the following settings.
+
+```yaml
+fabric:
+  enabled: true
+  service:
+    type: ClusterIP
+    port: 8443
+```
+
+An external FortiGate will need a separate TCP path that preserves client TLS through to the Fabric pod.
+
+When Fabric is enabled on a fresh installation, finish Web UI setup while
+Terraform waits for Helm. In another terminal, check the Ingress address
+with `kubectl -n fortiaigate get ingress` and verify that the test hostname
+points to the current ALB. Complete the initial organization setup as soon
+as HTTPS is available. Fabric reports `no_single_organization` until the API
+publishes an organization snapshot. Check `kubectl -n fortiaigate logs deploy/fabric`
+if readiness still fails. With multiple published organizations, configure
+`FABRIC_ORG_ID` for the intended organization.
 
 ## Upgrading an existing release
 

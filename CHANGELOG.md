@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- Support interim build 0075 with Bitnami databases or fresh Fortinet database claims on EFS (UID/GID 1001), model carrier 0.1.0-s1, updated Auth probes and DLP concurrency, and no managed-device adapter.
+
+- Expose the application node AMI type in tfvars so fresh x86-64 deployments can select the EKS-optimized AL2023 image explicitly.
+
 - Add FortiAIGate 8.0.3 dev build 6238 Helm and Terraform support, its [ECR staging guide](docs/images-build6238.md), and an optional Fortinet database profile for new releases. Default Terraform, Helm, and ECR staging to build 6238. Keep Bitnami as the database default for existing releases.
 - Port build 6238 model carrier selection, blocked-history controls, Auth startup probe, Fabric stream limits, action-approval settings, and FortiGuard environment selection.
 

@@ -22,6 +22,12 @@ variable "app_node_instance_type" {
   default     = "m7i.4xlarge"
 }
 
+variable "app_node_ami_type" {
+  description = "Optional EKS managed node group AMI type for application nodes. Use AL2023_x86_64_STANDARD for new x86-64 application nodes."
+  type        = string
+  default     = null
+}
+
 variable "app_node_count" {
   description = "Number of application nodes"
   type        = number
@@ -126,7 +132,7 @@ variable "image_repository" {
 }
 
 variable "database_profile" {
-  description = "Bundled database profile. Keep bitnami for existing releases. Use fortinet with build 6238 on a fresh release with new claims."
+  description = "Bundled database profile. Keep bitnami for existing releases. Use fortinet with build 6238 or 0075 on a fresh release with new claims."
   type        = string
   default     = "bitnami"
 

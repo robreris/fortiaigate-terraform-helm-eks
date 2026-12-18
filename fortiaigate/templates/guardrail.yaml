@@ -288,6 +288,10 @@ spec:
                GUARDRAIL_SCAN_BUDGET_SECONDS (the Scan time limit on Settings
                › System Settings since 8.0.3) and SCANNER_MAX_SCAN_CHARS are
                not passed on. */}}
+        {{- if and (eq $.Values.fortiaigate.image.tag "V8.0.3-build0075") (eq $s.key "dlpScanner") (not (hasKey ($s.cfg.env | default dict) "DLP_MAX_INFLIGHT_WINDOWS")) }}
+        - name: DLP_MAX_INFLIGHT_WINDOWS
+          value: "64"
+        {{- end }}
         {{- with (include "fortiaigate.extraEnv" (dict "env" $s.cfg.env "path" (printf "guardrail.%s.env" $s.key) "owned" $s.owned "skip" $s.skip) | trim) }}
         {{- . | nindent 8 }}
         {{- end }}

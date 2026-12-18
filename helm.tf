@@ -40,6 +40,8 @@ locals {
 
   image_registry = split("/", var.image_repository)[0]
 
+  postgres_uid = var.image_tag == "V8.0.3-build6238" ? 70 : 1001
+
   fortinet_database_values = var.database_profile == "fortinet" ? [
     file("${path.module}/fortiaigate/values-fortinet-databases.yaml"),
     yamlencode({
@@ -47,10 +49,16 @@ locals {
         image = {
           registry   = local.image_registry
           repository = trimprefix("${var.image_repository}/postgresql", "${local.image_registry}/")
+          tag        = "${var.image_tag}-amd64"
         }
         primary = {
+          podSecurityContext = { fsGroup = local.postgres_uid }
+          containerSecurityContext = {
+            runAsUser  = local.postgres_uid
+            runAsGroup = local.postgres_uid
+          }
           persistence = {
-            storageClass = kubernetes_storage_class.efs_postgresql[0].metadata[0].name
+            storageClass = local.postgres_uid == 70 ? kubernetes_storage_class.efs_postgresql[0].metadata[0].name : kubernetes_storage_class.efs.metadata[0].name
           }
         }
       }
@@ -58,6 +66,7 @@ locals {
         image = {
           registry   = local.image_registry
           repository = trimprefix("${var.image_repository}/redis", "${local.image_registry}/")
+          tag        = "${var.image_tag}-amd64"
         }
         master = {
           persistence = {
@@ -157,8 +166,8 @@ resource "helm_release" "fortiaigate" {
 
   lifecycle {
     precondition {
-      condition     = var.database_profile != "fortinet" || var.image_tag == "V8.0.3-build6238"
-      error_message = "The Fortinet database profile requires image_tag V8.0.3-build6238."
+      condition     = var.database_profile != "fortinet" || contains(["V8.0.3-build6238", "V8.0.3-build0075"], var.image_tag)
+      error_message = "The Fortinet database profile requires image_tag V8.0.3-build6238 or V8.0.3-build0075."
     }
   }
 

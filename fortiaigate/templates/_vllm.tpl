@@ -51,7 +51,8 @@ fortiaigate.vllmModelLoader below both render it. The only other pin is
 .gitlab-ci.yml's triton_pull_and_pack; bump the two together.
 */}}
 {{- define "fortiaigate.modelsImage" -}}
-{{ .Values.fortiaigate.image.repository }}/faig-models:{{ ternary "0.0.7-s1" "0.0.6-s1" (eq .Values.fortiaigate.image.tag "V8.0.3-build6238") }}
+{{- $tags := dict "V8.0.3-build6238" "0.0.7-s1" "V8.0.3-build0075" "0.1.0-s1" -}}
+{{ .Values.fortiaigate.image.repository }}/faig-models:{{ get $tags .Values.fortiaigate.image.tag | default "0.0.6-s1" }}
 {{- end }}
 
 {{/* vLLM's OpenAI-compatible HTTP port (--port, Service vllm-server). */}}

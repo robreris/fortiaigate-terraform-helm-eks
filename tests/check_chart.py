@@ -206,3 +206,21 @@ gpu = next(d for d in previous if d["kind"] == "Deployment" and d["metadata"]["n
 assert any(c["image"] == f"{REPO}/faig-models:0.0.6-s1"
            for c in gpu["spec"]["template"]["spec"]["initContainers"])
 print("Build 6238 Fortinet dedicated database claims and build 0069 model fallback passed")
+
+interim = list(filter(None, yaml.safe_load_all(subprocess.check_output([
+    "helm", "template", "fortiaigate", str(CHART),
+    "--set", f"fortiaigate.image.repository={REPO},fortiaigate.image.tag=V8.0.3-build0075",
+    "--set", "fortiaigate.gpu.enabled=true,vllm.gpuAttach=shared,deviceAdapter.enabled=true",
+    "--set", "fabric.enabled=true,fabric.service.type=ClusterIP",
+], text=True))))
+pods = {d["metadata"]["name"]: d["spec"]["template"]["spec"]
+        for d in interim if d["kind"] == "Deployment"}
+assert all(c["name"] != "device-adapter" for c in pods["plugin-adapter"]["containers"])
+assert any(c["image"] == f"{REPO}/faig-models:0.1.0-s1"
+           for c in pods["triton-vllm-server"]["initContainers"])
+assert pods["auth"]["containers"][0]["startupProbe"]["httpGet"]["path"] == "/livez"
+assert any(e["name"] == "DLP_MAX_INFLIGHT_WINDOWS" and e["value"] == "64"
+           for e in pods["dlp-scanner"]["containers"][0]["env"])
+assert pods["fabric"]["containers"][0]["image"] == f"{REPO}/fabric:V8.0.3-build0075"
+assert next(d for d in interim if d["kind"] == "Service" and d["metadata"]["name"] == "fabric")["spec"]["type"] == "ClusterIP"
+print("Build 0075 shared GPU, Auth, DLP and internal Fabric passed")

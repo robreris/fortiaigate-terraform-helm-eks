@@ -35,6 +35,7 @@ module "eks" {
     {
       app = {
         instance_types = [var.app_node_instance_type]
+        ami_type       = var.app_node_ami_type
         min_size       = 1
         max_size       = var.app_node_count + 2
         desired_size   = var.app_node_count

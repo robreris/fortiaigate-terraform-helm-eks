@@ -34,7 +34,8 @@ its default, with managed AgentGuard. Development mode
 (pluginAdapter.legacyDevAuth) sets no internal token to sign its device
 admissions with, so it is left out there. "true" or empty. */}}
 {{- define "fortiaigate.deviceAdapterOn" -}}
-{{- if and (eq (toString (.Values.deviceAdapter).enabled) "true") (ne (toString (.Values.pluginAdapter).legacyDevAuth) "true") -}}true{{- end -}}
+{{- /* Interim 0075 ships without Client Security or the adapter image. */ -}}
+{{- if and (ne .Values.fortiaigate.image.tag "V8.0.3-build0075") (eq (toString (.Values.deviceAdapter).enabled) "true") (ne (toString (.Values.pluginAdapter).legacyDevAuth) "true") -}}true{{- end -}}
 {{- end -}}
 
 {{/* Whether device-adapter gets its own Auth workload identity, with which it
