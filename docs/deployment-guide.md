@@ -29,7 +29,9 @@ AWS
 
 ## EKS version support
 
-The configured default is Kubernetes `1.31`. As of October 27, 2026, it is in EKS extended support: standard support ended November 26, 2025, and extended support ends November 26, 2026. Check the [AWS support calendar](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html) before a new deployment and set `cluster_version` in tfvars to your validated target version. This branch has not established compatibility with newer versions; validate chart, add-on, node AMI, and GPU runtime compatibility before upgrading.
+The configured default is Kubernetes `1.31`. Its scheduled extended support ended November 26, 2026. Choose a supported `cluster_version` for new deployments using the [AWS support calendar](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html). Validate chart, add-on, node AMI, and GPU runtime compatibility before upgrading.
+
+If EKS rejects the default AMI during app node group creation, set `app_node_ami_type = "AL2023_x86_64_STANDARD"` for x86-64 app nodes and review the bootstrap plan again. This setting defaults to `null` to preserve existing configurations. Changing it on an existing node group can trigger replacement.
 
 ## Two-step bootstrap (first deploy)
 

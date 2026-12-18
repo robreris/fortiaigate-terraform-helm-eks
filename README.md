@@ -24,6 +24,7 @@ cp backends/backend.hcl.example backends/dev.hcl
 
 Edit both files before continuing:
 
+- For new x86-64 app nodes, set `app_node_ami_type = "AL2023_x86_64_STANDARD"` in your tfvars. Changing the AMI type can replace an existing node group.
 - `tfvars/dev.tfvars`: set your region, cluster name, image registry, ingress hostname, and same-region ACM certificate ARN. Restrict `alb.ingress.kubernetes.io/inbound-cidrs` to your client networks. This example enables a `g5.2xlarge` GPU with automatic tuning.
 - `backends/dev.hcl`: set your state bucket, state key, region, and lock table. Use a separate state key for each deployment.
 

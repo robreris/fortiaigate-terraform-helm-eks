@@ -18,6 +18,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- Allow an explicit application node AMI type with `app_node_ami_type`. Existing configurations keep their previous behavior.
 - Reserve `10.0.48.0/20` for public subnets when expanding AZ coverage. Assign private subnet index 3 to `10.0.96.0/20`, preserving original subnets and private subnets already created at indexes 4 and 5 during a partial expansion.
 - Create subnets in every available regional Availability Zone and allow GPU nodes in every zone offering the selected instance type. Preserve the original cluster/application subnet selection; expanding GPU placement replaces the GPU node group.
 - Keep the AWS Load Balancer Controller and EFS CSI addon available until application namespace deletion completes. Split namespace/controller teardown stages and document read-only diagnosis of namespace finalizers during an active destroy.
